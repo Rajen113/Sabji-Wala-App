@@ -1,0 +1,69 @@
+{% extends "account/base.html" %}
+
+{% block title %}SabjiWala - Membership{% endblock %}
+
+{% block content %}
+
+<!-- Membership Plans Section -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <h1 class="text-center fw-bold mb-5">Choose Your Membership Plan</h1>
+        <p class="text-center mb-5 lead">Get exclusive benefits by subscribing to one of our plans. Flexible for daily, monthly, or yearly usage.</p>
+
+        <div class="row g-4 justify-content-center">
+
+            <!-- Daily Plan -->
+            <div class="col-md-4">
+                <div class="card text-center shadow-lg p-4 rounded-4 hover-scale border-0">
+                    <h3 class="fw-bold mb-3">Daily Plan</h3>
+                    <h2 class="text-success fw-bold mb-3">₹50 <small>/day</small></h2>
+                    <ul class="list-unstyled mb-4">
+                        <li>Access to all fresh products</li>
+                        <li>Exclusive daily discounts</li>
+                        <li>Easy cancellation anytime</li>
+                    </ul>
+                    <a href="{% url 'membership_checkout' plan='day' %}" class="btn btn-success btn-lg">Choose Plan</a>
+                </div>
+            </div>
+
+            <!-- Monthly Plan -->
+            <div class="col-md-4">
+                <div class="card text-center shadow-lg p-4 rounded-4 hover-scale border-0 border-success border-2">
+                    <h3 class="fw-bold mb-3">Monthly Plan</h3>
+                    <h2 class="text-success fw-bold mb-3">₹1200 <small>/month</small></h2>
+                    <ul class="list-unstyled mb-4">
+                        <li>All daily plan benefits</li>
+                        <li>Priority delivery</li>
+                        <li>Exclusive monthly offers</li>
+                    </ul>
+                    <a href="{% url 'membership_checkout' plan='month' %}" class="btn btn-success btn-lg">Choose Plan</a>
+                </div>
+            </div>
+
+            <!-- Yearly Plan -->
+            <div class="col-md-4">
+                <div class="card text-center shadow-lg p-4 rounded-4 hover-scale border-0">
+                    <h3 class="fw-bold mb-3">Yearly Plan</h3>
+                    <h2 class="text-success fw-bold mb-3">₹12000 <small>/year</small></h2>
+                    <ul class="list-unstyled mb-4">
+                        <li>All monthly plan benefits</li>
+                        <li>Free gifts & seasonal offers</li>
+                        <li>Priority support</li>
+                    </ul>
+                    <a href="{% url 'membership_checkout' plan='year' %}" class="btn btn-success btn-lg">Choose Plan</a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Optional CSS for hover effect -->
+<style>
+    .hover-scale:hover {
+        transform: translateY(-5px) scale(1.03);
+        transition: all 0.3s ease;
+    }
+</style>
+
+{% endblock %}

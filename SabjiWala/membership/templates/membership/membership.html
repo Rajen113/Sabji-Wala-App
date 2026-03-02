@@ -1,0 +1,38 @@
+{% extends "account/base.html" %}
+
+{% block title %}SabjiWala - Membership{% endblock %}
+
+{% block content %}
+
+<section class="py-5 bg-light">
+    <div class="container">
+        <h1 class="text-center fw-bold mb-5">Choose Your Membership Plan</h1>
+        <p class="text-center mb-5 lead">Get exclusive benefits by subscribing to one of our plans. Flexible for daily, monthly, or yearly usage.</p>
+
+        <div class="row g-4 justify-content-center">
+            {% for plan in plans %}
+            <div class="col-md-4">
+                <div class="card text-center shadow-lg p-4 rounded-4 hover-scale {% if plan.duration == 'month' %}border-2 border-success{% endif %}">
+                    <h3 class="fw-bold mb-3">{{ plan.name }}</h3>
+                    <h2 class="text-success fw-bold mb-3">₹{{ plan.price }} <small>/{{ plan.duration }}</small></h2>
+                    <ul class="list-unstyled mb-4">
+                        {% for feature in plan.features %}
+                        <li>{{ feature }}</li>
+                        {% endfor %}
+                    </ul>
+                    <a href="{% url 'membership_checkout' plan=plan.duration %}" class="btn btn-success btn-lg">Choose Plan</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<style>
+    .hover-scale:hover {
+        transform: translateY(-5px) scale(1.03);
+        transition: all 0.3s ease;
+    }
+</style>
+
+{% endblock %}

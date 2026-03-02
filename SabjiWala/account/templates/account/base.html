@@ -67,6 +67,10 @@
                         <a class="nav-link {% if request.resolver_match.url_name == 'map' %}active{% endif %}"
                             href="{% url 'nearby_sellers_map' %}">map</a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'membership' %}active{% endif %}"
+                            href="{% url 'membership' %}">membership</a>
+                    </li>
                     {% if user.user_type == 'customer' %}
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'seller_list' %}active{% endif %}"

@@ -17,22 +17,19 @@ def seller_list(request):
         return redirect('home')
 
     sellers = CustomUser.objects.filter(user_type='seller', is_verified=True)
-    print(sellers)
     return render(request, 'product/seller_list.html', {'sellers': sellers})
 
 @login_required
 def seller_products_for_customer(request, seller_id):
     """Customer: List products of a particular seller"""
-    print('done1')
-    print(request.user.user_type)
     if request.user.user_type != 'customer':
         messages.error(request, "Only customers can view this page.")
         return redirect('home')
 
     seller = get_object_or_404(CustomUser, id=seller_id, user_type='seller', is_verified=True)
     products = Sabji.objects.filter(user=seller)
-    print(products)
     return render(request, 'product/seller_products_customer.html', {'products': products, 'seller': seller})
+
 
 # ------------------------------
 # Seller Views
@@ -91,3 +88,4 @@ def seller_sabji_list(request):
 
     products = Sabji.objects.filter(user=request.user)
     return render(request, 'product/seller_sabji_list.html', {'products': products})
+

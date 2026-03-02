@@ -17,6 +17,7 @@ urlpatterns = [
     # ------------------------------
     path('sellers/', views.seller_list, name='seller_list'),  # List all verified sellers
     path('sellers/<int:seller_id>/products/', views.seller_products_for_customer, name='seller_products'),  # List products of a particular seller for customer
+
 ]
 
 

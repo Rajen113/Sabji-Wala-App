@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 """
 import os
 from pathlib import Path
+from decouple import config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -20,10 +21,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-5dwlamg00#c8vjc0es6u7ijznga9+^e-u)7=^5xo*k3^)^ovy0'
+SECRET_KEY = config('SECRET_KEY', default='django-insecure-5dwlamg00#c8vjc0es6u7ijznga9+^e-u)7=^5xo*k3^)^ovy0')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = config('DEBUG', default=True, cast=bool)
 
 ALLOWED_HOSTS = []
 
@@ -42,7 +43,9 @@ INSTALLED_APPS = [
     'account',
     'product',
     'maps',
-    
+    'payment',
+    'membership',
+
 ]
 
 MIDDLEWARE = [
@@ -79,32 +82,14 @@ WSGI_APPLICATION = 'SabjiWala.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.sqlite3',
-#         'NAME': BASE_DIR / 'db.sqlite3',
-#     }
-# }
-
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.postgresql',
-#         'NAME': 'SabjiWala',   # dbname
-#         'USER': 'postgres.hkrakvnipcpcoccdxzqk',
-#         'PASSWORD': 'Rajen@1234',   # jo tumhe Supabase ne diya
-#         'HOST': 'aws-1-us-east-2.pooler.supabase.com',
-#         'PORT': '6543',
-#     }
-# }
-
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'SabjiWala',
-        'USER': 'postgres',
-        'PASSWORD': '123456',
-        'HOST': 'localhost',
-        'PORT': '5432',
+        'ENGINE': config('DB_ENGINE', default='django.db.backends.postgresql'),
+        'NAME': config('DB_NAME', default='SabjiWala'),
+        'USER': config('DB_USER', default='postgres'),
+        'PASSWORD': config('DB_PASSWORD', default='123456'),
+        'HOST': config('DB_HOST', default='localhost'),
+        'PORT': config('DB_PORT', default='5432'),
     }
 }
 
@@ -156,8 +141,6 @@ AUTH_USER_MODEL = 'account.CustomUser'
 
 
 
-from decouple import config
-
 EMAIL_BACKEND = config('EMAIL_BACKEND')
 EMAIL_HOST = config('EMAIL_HOST')
 EMAIL_USE_TLS = config('EMAIL_USE_TLS', cast=bool)
@@ -180,3 +163,8 @@ CHANNEL_LAYERS = {
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+
+# Stripe settings
+STRIPE_PUBLISHABLE_KEY = config('STRIPE_PUBLISHABLE_KEY', default='pk_test_51S9r1VLB1wpmV5LFj5BdNIaaIzS1vrKdaYScBnMD8U75au1bn2W20WM0yCRsdzdvJX0C8GwC4bZ5SboKm5OlQvkQ00rCgi6oi2')
+STRIPE_SECRET_KEY = config('STRIPE_SECRET_KEY', default='sk_test_51S9r1VLB1wpmV5LFDEYktYn0cdYNJbZhEZQoBEEwiMjSd6uYvjN72LlePOBjzcrU9svectBoKpy6pCPyECv4bOir00JuXgCZIj')
+STRIPE_WEBHOOK_SECRET = config('STRIPE_WEBHOOK_SECRET', default='whsec_your_webhook_secret_here')

@@ -1,0 +1,107 @@
+{% extends 'account/base.html' %}
+
+{% block title %}Payment{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="card-title mb-0">
+                        <i class="fas fa-credit-card"></i> Payment Details
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <h3>SabjiWla membership</h3>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-sm-6"><strong>Amount:</strong></div>
+                        <div class="col-sm-6">₹50/day</div>
+                    </div>
+                    <div class="row mb-4">
+                        <div class="col-sm-6"><strong>Payment Method:</strong></div>
+                        <div class="col-sm-6">Credit/Debit Card</div>
+                    </div>
+
+                    <hr>
+
+                    <div class="text-center">
+                        <button id="checkout-button" class="btn btn-success btn-lg">
+                            <i class="fas fa-lock"></i> Pay ₹50.00 Securely
+                        </button>
+                    </div>
+
+                    <div class="mt-3 text-center text-muted">
+                        <small>
+                            <i class="fas fa-shield-alt"></i>
+                            Your payment information is secure and encrypted
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h6 class="card-title">Payment Process:</h6>
+                    <ol class="list-unstyled">
+                        <li><i class="fas fa-check text-success"></i> Review your order details</li>
+                        <li><i class="fas fa-credit-card text-primary"></i> Enter your payment information</li>
+                        <li><i class="fas fa-check-circle text-success"></i> Complete your purchase</li>
+                        <li><i class="fas fa-receipt text-info"></i> Receive confirmation</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% load static %}
+<script src="https://js.stripe.com/v3/"></script>
+
+<script>
+var stripe = Stripe("{{ stripe_publishable_key }}");
+
+document.getElementById("checkout-button").addEventListener("click", function () {
+    // Disable button to prevent double-clicks
+    var button = document.getElementById("checkout-button");
+    button.disabled = true;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+
+    fetch("{% url 'create_checkout_session' %}", {
+        method: "POST",
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json'
+        },
+    })
+    .then(response => response.json())
+    .then(session => {
+        if (session.error) {
+            alert("Error: " + session.error);
+            // Re-enable button on error
+            button.disabled = false;
+            button.innerHTML = '<i class="fas fa-lock"></i> Pay ₹500.00 Securely';
+            return;
+        }
+        return stripe.redirectToCheckout({ sessionId: session.id });
+    })
+    .then(function (result) {
+        if (result && result.error) {
+            alert(result.error.message);
+            // Re-enable button on error
+            button.disabled = false;
+            button.innerHTML = '<i class="fas fa-lock"></i> Pay ₹500.00 Securely';
+        }
+    })
+    .catch(function (error) {
+        console.error("Error:", error);
+        alert("An error occurred. Please try again.");
+        // Re-enable button on error
+        button.disabled = false;
+        button.innerHTML = '<i class="fas fa-lock"></i> Pay ₹500.00 Securely';
+    });
+});
+</script>
+{% endblock %}

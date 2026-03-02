@@ -7,4 +7,5 @@ urlpatterns = [
     path('all-sellers/', views.all_sellers, name='all_sellers'),
     path('nearby-customers/', views.nearby_customers, name='nearby_customers'),  # Seller API
     path('seller/dashboard-map/', views.seller_dashboard_map, name='seller_dashboard_map'),  # Seller view
+    path('seller/<int:seller_id>/location/', views.seller_location, name='seller_location'),
 ]

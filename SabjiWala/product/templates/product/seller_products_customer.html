@@ -3,45 +3,100 @@
 {% block title %}{{ seller.full_name }} - Products{% endblock %}
 
 {% block content %}
-<div class="container">
-    <h5 class="mb-3 text-center text-success">
-        Products by {{ seller.full_name }}
-    </h5>
+<div class="container my-5">
+    <!-- Seller Info Card -->
+    <div class="card shadow-sm border-0 rounded-3 mb-4">
+        <div class="card-body">
+            <h5 class="fw-bold text-success mb-3">👨‍🌾 Seller Information</h5>
+            <table class="table table-borderless mb-0">
+                <tr>
+                    <th class="text-muted" style="width: 150px;">Name</th>
+                    <td>{{ seller.full_name }}</td>
+                </tr>
+                <tr>
+                    <th class="text-muted">Phone</th>
+                    <td>{{ seller.phone }}</td>
+                </tr>
+                <tr>
+                    <th class="text-muted">Email</th>
+                    <td>{{ seller.email }}</td>
+                </tr>
+                <tr>
+                    <th class="text-muted">Location</th>
+                    <td>
+                        {% if seller.latitude and seller.longitude %}
+                        <a href="{% url 'seller_location' seller.id %}"
+                            class="text-decoration-none text-success fw-semibold">
+                            📍 View Location
+                        </a>
+                        {% else %}
+                        Location not available
+                        {% endif %}
+                    </td>
+                </tr>
 
-    <div class="row g-3">
+            </table>
+        </div>
+    </div>
+
+    <!-- Products Section -->
+    <h4 class="mb-4 text-center fw-bold text-success">
+        🛒 Products by {{ seller.full_name }}
+    </h4>
+
+    <div class="row g-4">
         {% for sabji in products %}
-        <div class="col-sm-6 col-md-3">
-            <div class="card h-100 border-0 rounded-3" 
-                 style="box-shadow: 0 3px 8px rgba(0, 128, 0, 0.25); max-width: 220px; margin: auto;">
-                 
+        <div class="col-sm-6 col-md-4 col-lg-3">
+            <div class="card h-100 border-0 rounded-3 product-card"
+                style="transition: transform 0.2s, box-shadow 0.2s;">
+
+                <!-- Product Image -->
                 {% if sabji.product_img %}
-                    <img src="{{ sabji.product_img.url }}" 
-                         class="card-img-top" 
-                         alt="{{ sabji.sabji_name }}" 
-                         style="height: 120px; object-fit: cover; border-top-left-radius: .5rem; border-top-right-radius: .5rem;">
+                <img src="{{ sabji.product_img.url }}" class="card-img-top" alt="{{ sabji.sabji_name }}"
+                    style="height: 150px; object-fit: cover; border-top-left-radius: .5rem; border-top-right-radius: .5rem;">
                 {% else %}
-                    <img src="https://via.placeholder.com/200x120?text=No+Image" 
-                         class="card-img-top" 
-                         alt="No Image" 
-                         style="height: 120px; object-fit: cover; border-top-left-radius: .5rem; border-top-right-radius: .5rem;">
+                <img src="https://via.placeholder.com/200x150?text=No+Image" class="card-img-top" alt="No Image"
+                    style="height: 150px; object-fit: cover; border-top-left-radius: .5rem; border-top-right-radius: .5rem;">
                 {% endif %}
 
-                <div class="card-body p-2 text-center">
-                    <h6 class="card-title text-dark fw-semibold mb-1 small">{{ sabji.sabji_name }}</h6>
-                    <p class="mb-0 text-muted small">
+                <!-- Product Info -->
+                <div class="card-body text-center p-3">
+                    <h6 class="card-title text-dark fw-bold mb-2">{{ sabji.sabji_name }}</h6>
+
+                    <!-- Price & Quantity -->
+                    <span class="badge bg-success-subtle text-success border border-success px-3 py-1 mb-2">
                         ₹{{ sabji.price }} | {{ sabji.quantity }}
-                    </p>
-                    <button class="btn btn-outline-success btn-sm rounded-pill mt-2 px-2 py-0">
-                        ❤️ Like
-                    </button>
+                    </span>
+
+                    <!-- Like Button -->
+                    <div>
+                        <button class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                            ❤️ Like
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
         {% empty %}
+        <!-- No Products Message -->
         <div class="col-12 text-center">
-            <div class="alert alert-warning small">No products available from this seller.</div>
+            <div class="alert alert-warning small shadow-sm">
+                No products available from this seller.
+            </div>
         </div>
         {% endfor %}
     </div>
 </div>
+
+<!-- Hover effect styling -->
+<style>
+    .product-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 6px 15px rgba(0, 128, 0, 0.3);
+    }
+
+    .bg-success-subtle {
+        background-color: #e6f4ea;
+    }
+</style>
 {% endblock %}

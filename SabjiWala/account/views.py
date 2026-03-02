@@ -114,3 +114,5 @@ def edit_profile(request):
         form = UserProfileForm(instance=user)
     
     return render(request, 'account/edit_profile.html', {'form': form})
+
+
