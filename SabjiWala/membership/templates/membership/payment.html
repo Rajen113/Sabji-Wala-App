@@ -1,88 +1,47 @@
 {% extends 'account/base.html' %}
-
-{% block title %}Payment{% endblock %}
+{% block title %}Membership Payment{% endblock %}
 
 {% block content %}
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-md-6">
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8 col-xl-6">
+        <div class="glass-card p-3 p-md-4 mb-3">
+            <h2 class="mb-1">{{ plan|title }} Membership</h2>
+            <p class="text-muted mb-3">Complete your secure payment to activate this plan.</p>
 
-            <!-- Payment Card -->
-            <div class="card">
-                <div class="card-header bg-primary text-white">
-                    <h3 class="card-title mb-0">
-                        <i class="fas fa-credit-card"></i> Payment Details
-                    </h3>
+            <div class="d-flex justify-content-between align-items-center border rounded-3 p-3 mb-3 bg-white">
+                <div>
+                    <div class="fw-semibold">Amount</div>
+                    <small class="text-muted">Billed per {{ plan }}</small>
                 </div>
-                <div class="card-body">
-                    <div class="mb-3 text-center">
-                        <h3>SabjiWala Membership - {{ plan|title }} Plan</h3>
-                    </div>
-
-                    <div class="row mb-3">
-                        <div class="col-sm-6"><strong>Amount:</strong></div>
-                        <div class="col-sm-6">₹{{ price }}/{{ plan }}</div>
-                    </div>
-
-                    <div class="row mb-4">
-                        <div class="col-sm-6"><strong>Payment Method:</strong></div>
-                        <div class="col-sm-6">Credit/Debit Card</div>
-                    </div>
-
-                    <hr>
-
-                    <div class="text-center">
-                        <button id="checkout-button" class="btn btn-success btn-lg">
-                            <i class="fas fa-lock"></i> Pay ₹{{ price }} Securely
-                        </button>
-                    </div>
-
-                    <div class="mt-3 text-center text-muted">
-                        <small>
-                            <i class="fas fa-shield-alt"></i>
-                            Your payment information is secure and encrypted
-                        </small>
-                    </div>
-                </div>
+                <div class="h4 mb-0 text-success">₹{{ price }}</div>
             </div>
 
-            <!-- Payment Process -->
-            <div class="card mt-3">
-                <div class="card-body">
-                    <h6 class="card-title">Payment Process:</h6>
-                    <ol class="list-unstyled">
-                        <li><i class="fas fa-check text-success"></i> Review your order details</li>
-                        <li><i class="fas fa-credit-card text-primary"></i> Enter your payment information</li>
-                        <li><i class="fas fa-check-circle text-success"></i> Complete your purchase</li>
-                        <li><i class="fas fa-receipt text-info"></i> Receive confirmation</li>
-                    </ol>
-                </div>
-            </div>
+            <button id="checkout-button" class="btn btn-success btn-lg w-100">
+                Pay Securely
+            </button>
 
+            <p class="small text-muted mt-3 mb-0">Payments are processed securely by Stripe.</p>
         </div>
     </div>
 </div>
 
-{% load static %}
 <script src="https://js.stripe.com/v3/"></script>
-
 <script>
-var stripe = Stripe("{{ stripe_publishable_key }}");
+const stripe = Stripe("{{ stripe_publishable_key }}");
+const button = document.getElementById("checkout-button");
 
-document.getElementById("checkout-button").addEventListener("click", function () {
-    var button = document.getElementById("checkout-button");
+button.addEventListener("click", function () {
     button.disabled = true;
-    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+    button.textContent = "Processing...";
 
     fetch("{% url 'create_checkout_session' %}", {
         method: "POST",
         headers: {
-            'X-CSRFToken': '{{ csrf_token }}',
-            'Content-Type': 'application/json'
+            "X-CSRFToken": "{{ csrf_token }}",
+            "Content-Type": "application/json"
         },
         body: JSON.stringify({
-            plan: "{{ plan }}",
-            price: "{{ price }}"
+            plan: "{{ plan }}"
         })
     })
     .then(response => response.json())
@@ -90,23 +49,22 @@ document.getElementById("checkout-button").addEventListener("click", function ()
         if (session.error) {
             alert("Error: " + session.error);
             button.disabled = false;
-            button.innerHTML = '<i class="fas fa-lock"></i> Pay ₹{{ price }} Securely';
+            button.textContent = "Pay Securely";
             return;
         }
         return stripe.redirectToCheckout({ sessionId: session.id });
     })
-    .then(function (result) {
+    .then(result => {
         if (result && result.error) {
             alert(result.error.message);
             button.disabled = false;
-            button.innerHTML = '<i class="fas fa-lock"></i> Pay ₹{{ price }} Securely';
+            button.textContent = "Pay Securely";
         }
     })
-    .catch(function (error) {
-        console.error("Error:", error);
+    .catch(() => {
         alert("An error occurred. Please try again.");
         button.disabled = false;
-        button.innerHTML = '<i class="fas fa-lock"></i> Pay ₹{{ price }} Securely';
+        button.textContent = "Pay Securely";
     });
 });
 </script>

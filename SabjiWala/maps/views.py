@@ -3,7 +3,6 @@ Views for the maps app - Location-based services for SabjiWala
 """
 from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
-from django.views.decorators.csrf import csrf_exempt
 from django.shortcuts import render
 from account.models import CustomUser
 import json
@@ -18,7 +17,6 @@ from .utils import haversine
 
 
 @login_required
-@csrf_exempt
 def update_location(request):
     """
     Update user's current location.
@@ -79,13 +77,6 @@ def all_sellers(request):
     """
     user = request.user
 
-    # Check if user has location set
-    if user.latitude is None or user.longitude is None:
-        return JsonResponse(
-            {"status": "error", "message": "User location not set"},
-            status=400
-        )
-
     try:
         # Get all verified sellers with location data
         sellers = CustomUser.objects.filter(
@@ -95,16 +86,32 @@ def all_sellers(request):
             longitude__isnull=False
         )
 
-        # Calculate nearby sellers using utility function
-        nearby_sellers = calculate_nearby_users(
-            user.latitude,
-            user.longitude,
-            sellers,
-            max_distance=1.0,  # 1 km
-            unit='km'
-        )
+        # If user has a location, include distance. Otherwise just return sellers.
+        if user.latitude is not None and user.longitude is not None:
+            # Use a large radius so the client can handle filtering.
+            sellers_data = calculate_nearby_users(
+                user.latitude,
+                user.longitude,
+                sellers,
+                max_distance=10000.0,  # 10,000 km
+                unit='km'
+            )
+            return JsonResponse(sellers_data, safe=False)
 
-        return JsonResponse(nearby_sellers, safe=False)
+        sellers_data = []
+        for seller in sellers:
+            seller_data = {
+                "id": seller.id,
+                "name": seller.full_name,
+                "phone": seller.phone,
+                "lat": seller.latitude,
+                "lng": seller.longitude,
+            }
+            if seller.profile_photo:
+                seller_data["photo"] = seller.profile_photo.url
+            sellers_data.append(seller_data)
+
+        return JsonResponse(sellers_data, safe=False)
 
     except Exception as e:
         return JsonResponse(
@@ -151,12 +158,13 @@ def nearby_customers(request):
             longitude__isnull=False
         )
 
-        # Calculate nearby customers using utility function
+        # Calculate customers with distance using a large radius so
+        # the client can handle visibility as needed.
         nearby_customers = calculate_nearby_users(
             seller.latitude,
             seller.longitude,
             customers,
-            max_distance=1.0,  # 1 km
+            max_distance=10000.0,  # 10,000 km
             unit='km'
         )
 
@@ -185,13 +193,13 @@ def seller_location(request, seller_id):
     customer = request.user
 
     # Check if seller has location
-    if not seller.latitude or not seller.longitude:
+    if seller.latitude is None or seller.longitude is None:
         messages.error(request, "Seller location is not available.")
         return redirect('home')
 
     distance = None
     # Check if customer has location
-    if customer.latitude and customer.longitude:
+    if customer.latitude is not None and customer.longitude is not None:
         distance = haversine(
             customer.latitude, customer.longitude,
             seller.latitude, seller.longitude

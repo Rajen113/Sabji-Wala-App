@@ -1,58 +1,172 @@
 {% extends "account/base.html" %}
+{% block title %}SabjiWala - Fresh Nearby{% endblock %}
 
-{% block title %}SabjiWala - Home{% endblock %}
+{% block extra_css %}
+<style>
+.home-hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 28px;
+    background: linear-gradient(135deg, #0b5d3b 0%, #0f7a4d 45%, #155f8c 100%);
+    color: #fff;
+    padding: clamp(1.4rem, 4vw, 3.4rem);
+}
+.home-hero::before,
+.home-hero::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+}
+.home-hero::before {
+    width: 240px;
+    height: 240px;
+    right: -90px;
+    top: -80px;
+    background: rgba(255, 255, 255, 0.16);
+}
+.home-hero::after {
+    width: 190px;
+    height: 190px;
+    left: -70px;
+    bottom: -70px;
+    background: rgba(255, 255, 255, 0.1);
+}
+.hero-title {
+    font-size: clamp(1.9rem, 4.6vw, 3.6rem);
+    line-height: 1.08;
+}
+.hero-sub {
+    max-width: 620px;
+    font-size: clamp(1rem, 2vw, 1.2rem);
+    opacity: 0.95;
+}
+.mini-stat {
+    background: rgba(255, 255, 255, 0.13);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 14px;
+    padding: 0.75rem 0.9rem;
+    min-width: 120px;
+}
+.mini-stat strong {
+    display: block;
+    font-size: 1.2rem;
+}
+.section-title {
+    font-size: clamp(1.4rem, 2.2vw, 2.2rem);
+}
+.feature-box {
+    height: 100%;
+    border-radius: 18px;
+    padding: 1rem;
+    background: rgba(255, 255, 255, 0.86);
+    border: 1px solid rgba(19, 35, 29, 0.12);
+}
+.feature-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-size: 1.2rem;
+    margin-bottom: 0.75rem;
+    background: linear-gradient(135deg, #e7fff2, #e6f2ff);
+}
+.path-card {
+    border-radius: 20px;
+    padding: clamp(1rem, 2.4vw, 1.6rem);
+    border: 1px solid rgba(19, 35, 29, 0.12);
+    background: rgba(255, 255, 255, 0.92);
+}
+.path-card.customer { border-top: 5px solid #0f7a4d; }
+.path-card.seller { border-top: 5px solid #155f8c; }
+@media (max-width: 576px) {
+    .hero-actions .btn { width: 100%; }
+    .hero-actions .btn + .btn { margin-top: 0.6rem; }
+}
+</style>
+{% endblock %}
 
 {% block content %}
-<!-- Hero Section -->
-<section class="py-5 bg-success text-white text-center">
-    <div class="container">
-        <h1 class="fw-bold">Welcome to SabjiWala</h1>
-        <p class="lead mt-2 mb-3">Fresh vegetables and fruits delivered directly from local sellers to your home.</p>
-        <a href="{% url 'seller_list' %}" class="btn btn-light btn-lg">Find Nearby Sellers 📍</a>
-    </div>
-</section>
-
-<!-- Features Section -->
-<section class="py-5">
-    <div class="container">
-        <h2 class="text-center mb-5 fw-bold">Why Choose SabjiWala?</h2>
-        <div class="row g-4 text-center">
-
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100 p-4">
-                    <img src="https://img.icons8.com/color/96/000000/vegetable.png" class="mb-3" alt="Fresh">
-                    <h5 class="fw-bold">Fresh Products</h5>
-                    <p>Get fresh vegetables and fruits from trusted local sellers every day.</p>
-                </div>
+<section class="home-hero mb-4 mb-lg-5">
+    <div class="row g-4 align-items-center position-relative" style="z-index:1;">
+        <div class="col-12 col-lg-7">
+            <span class="badge bg-light text-dark mb-3 px-3 py-2">Fresh Produce • Local Sellers • Fast Access</span>
+            <h1 class="hero-title mb-3">Your local sabji market, now beautifully online.</h1>
+            <p class="hero-sub mb-4">Discover nearby vegetable sellers, compare fresh stock, and buy confidently with secure checkout and live updates.</p>
+            <div class="hero-actions d-sm-flex gap-2">
+                <a href="{% url 'seller_list' %}" class="btn btn-light btn-lg fw-semibold">Browse Sellers</a>
+                <a href="{% url 'membership' %}" class="btn btn-outline-light btn-lg fw-semibold">View Membership</a>
             </div>
-
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100 p-4">
-                    <img src="https://img.icons8.com/color/96/000000/marker.png" class="mb-3" alt="Nearby">
-                    <h5 class="fw-bold">Nearby Sellers</h5>
-                    <p>Locate sellers near you on the map and order directly from them.</p>
-                </div>
+        </div>
+        <div class="col-12 col-lg-5">
+            <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
+                <div class="mini-stat"><strong>500+</strong><span>Active Sellers</span></div>
+                <div class="mini-stat"><strong>2K+</strong><span>Happy Buyers</span></div>
+                <div class="mini-stat"><strong>24x7</strong><span>Platform Access</span></div>
             </div>
-
-            <div class="col-md-4">
-                <div class="card shadow-sm h-100 p-4">
-                    <img src="https://img.icons8.com/color/96/000000/seller.png" class="mb-3" alt="Join">
-                    <h5 class="fw-bold">Join as Seller</h5>
-                    <p>Are you a vendor? Join SabjiWala and sell your products to customers nearby.</p>
-                </div>
-            </div>
-
         </div>
     </div>
 </section>
 
-<!-- Call to Action -->
-<section class="py-5 bg-light text-center">
-    <div class="container">
-        <h2 class="fw-bold mb-3">Get Started Today!</h2>
-        <p class="mb-4">Whether you are a customer or a seller, SabjiWala makes your experience simple and convenient.</p>
-        <a href="{% url 'signup_choice' %}" class="btn btn-success btn-lg me-2">Sign Up</a>
-        <a href="{% url 'login' %}" class="btn btn-outline-success btn-lg">Login</a>
+<section class="mb-4 mb-lg-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="section-title mb-0">Why People Use SabjiWala</h2>
+    </div>
+    <div class="row g-3 g-md-4 stagger">
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="feature-box">
+                <div class="feature-icon">🥬</div>
+                <h5>Fresh First</h5>
+                <p class="mb-0 text-muted">Daily updated vegetable listings from real local vendors.</p>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="feature-box">
+                <div class="feature-icon">📍</div>
+                <h5>Nearby Discovery</h5>
+                <p class="mb-0 text-muted">Map-based seller visibility with quick location updates.</p>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="feature-box">
+                <div class="feature-icon">🔔</div>
+                <h5>Live Notifications</h5>
+                <p class="mb-0 text-muted">Realtime alerts for account and membership activities.</p>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="feature-box">
+                <div class="feature-icon">💳</div>
+                <h5>Secure Payments</h5>
+                <p class="mb-0 text-muted">Stripe-powered checkout with verified payment handling.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="row g-3 g-lg-4 align-items-stretch">
+    <div class="col-12 col-lg-6">
+        <div class="path-card customer h-100">
+            <span class="badge-soft mb-2 d-inline-block">For Customers</span>
+            <h3>Buy fresh from trusted nearby sellers</h3>
+            <p class="text-muted">Explore local vendors, compare stock, and complete payments in minutes.</p>
+            <div class="d-grid d-sm-flex gap-2">
+                <a href="{% url 'register_customer' %}" class="btn btn-success">Sign Up as Customer</a>
+                <a href="{% url 'login' %}" class="btn btn-outline-success">Customer Login</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="path-card seller h-100">
+            <span class="badge-soft mb-2 d-inline-block">For Sellers</span>
+            <h3>Grow your local business online</h3>
+            <p class="text-muted">List your sabji inventory, get discovered on map, and reach more buyers daily.</p>
+            <div class="d-grid d-sm-flex gap-2">
+                <a href="{% url 'register_seller' %}" class="btn btn-success">Sign Up as Seller</a>
+                <a href="{% url 'login' %}" class="btn btn-outline-success">Seller Login</a>
+            </div>
+        </div>
     </div>
 </section>
 {% endblock %}

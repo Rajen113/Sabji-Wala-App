@@ -7,23 +7,72 @@ from django.views.decorators.csrf import csrf_exempt
 from django.contrib.auth.decorators import login_required
 import json
 import logging
+from datetime import timedelta
+from django.utils import timezone
+from membership.models import Membership
+from account.notifications import send_user_notification
+from django.db import IntegrityError, transaction
 
 # Set up logging
 logger = logging.getLogger(__name__)
 
 stripe.api_key = settings.STRIPE_SECRET_KEY
+PLAN_PRICES_INR = {
+    'day': 50,
+    'month': 1200,
+    'year': 12000,
+}
+PLAN_DURATIONS = {
+    'day': timedelta(days=1),
+    'month': timedelta(days=30),
+    'year': timedelta(days=365),
+}
+
+
+def activate_membership_for_user(user, plan, amount_in_paise):
+    if plan not in PLAN_DURATIONS:
+        return None
+
+    now = timezone.now()
+    Membership.objects.filter(user=user, active=True).update(active=False)
+    membership = Membership.objects.create(
+        user=user,
+        plan=plan,
+        price=amount_in_paise // 100,
+        start_date=now,
+        end_date=now + PLAN_DURATIONS[plan],
+        active=True,
+    )
+    send_user_notification(
+        user.id,
+        "Membership Activated",
+        f"Your {plan} membership is active now.",
+    )
+    return membership
 
 @login_required
 def payment_page(request):
     return render(request, 'payment/payment.html', {'stripe_publishable_key': settings.STRIPE_PUBLISHABLE_KEY})
 
-@csrf_exempt
 @login_required
 def create_checkout_session(request):
-    import json
-    data = json.loads(request.body)
-    plan = data.get('plan')
-    price = int(data.get('price', 50)) * 100  # Convert to paise
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+    if not settings.STRIPE_SECRET_KEY or not settings.STRIPE_PUBLISHABLE_KEY:
+        logger.error("Stripe keys are not configured")
+        return JsonResponse({'error': 'Payment is not configured'}, status=500)
+
+    try:
+        data = json.loads(request.body or '{}')
+    except json.JSONDecodeError:
+        return JsonResponse({'error': 'Invalid request payload'}, status=400)
+
+    plan = (data.get('plan') or 'day').lower()
+    if plan not in PLAN_PRICES_INR:
+        return JsonResponse({'error': 'Invalid plan selected'}, status=400)
+
+    price = PLAN_PRICES_INR[plan] * 100  # Convert to paise
 
     domain_url = request.build_absolute_uri('/')[:-1]
     try:
@@ -40,8 +89,10 @@ def create_checkout_session(request):
                 'quantity': 1,
             }],
             mode='payment',
-            success_url=domain_url + '/payment/success/',
+            success_url=domain_url + '/payment/success/?session_id={CHECKOUT_SESSION_ID}',
             cancel_url=domain_url + '/payment/cancel/',
+            client_reference_id=str(request.user.id),
+            metadata={'user_id': str(request.user.id), 'plan': plan},
         )
         return JsonResponse({'id': checkout_session.id})
     except Exception as e:
@@ -59,6 +110,15 @@ def payment_success(request):
 
             # Check if payment was successful
             if session.payment_status == 'paid':
+                session_user_id = session.client_reference_id or (session.metadata or {}).get('user_id')
+                if str(session_user_id) != str(request.user.id):
+                    logger.warning(
+                        "Session user mismatch: session_user_id=%s request_user_id=%s",
+                        session_user_id,
+                        request.user.id,
+                    )
+                    return render(request, 'payment/cancel.html', {'error': 'Payment verification failed'})
+
                 # Check if payment already exists
                 existing_payment = Payment.objects.filter(
                     stripe_payment_id=session.payment_intent,
@@ -67,12 +127,26 @@ def payment_success(request):
 
                 if not existing_payment:
                     # Create payment record
-                    Payment.objects.create(
-                        user=request.user,
-                        stripe_payment_id=session.payment_intent,
-                        amount=session.amount_total,
-                        status='Paid'
+                    plan = (session.metadata or {}).get('plan', 'day')
+                    membership = activate_membership_for_user(
+                        request.user,
+                        plan,
+                        session.amount_total,
                     )
+                    try:
+                        with transaction.atomic():
+                            Payment.objects.create(
+                                user=request.user,
+                                stripe_payment_id=session.payment_intent,
+                                amount=session.amount_total,
+                                status='Paid',
+                            )
+                    except IntegrityError:
+                        logger.info(
+                            "Payment record already exists for user %s, payment %s",
+                            request.user.id,
+                            session.payment_intent,
+                        )
                     logger.info(f"Payment record created for user {request.user.id}, session {session_id}")
                 else:
                     logger.info(f"Payment record already exists for user {request.user.id}, session {session_id}")
@@ -137,29 +211,31 @@ def stripe_webhook(request):
                 logger.error(f"Missing payment data: payment_intent={payment_intent_id}, amount_total={amount_total}")
                 return HttpResponse(status=400)
 
-            # Check if payment already exists
-            existing_payment = Payment.objects.filter(
-                stripe_payment_id=payment_intent_id,
-                user_id=user_id
-            ).first()
-
-            if existing_payment:
-                logger.info(f"Payment already exists for user {user_id}, payment {payment_intent_id}")
-                return HttpResponse(status=200)
-
-            # Create payment record
             from django.contrib.auth import get_user_model
             User = get_user_model()
 
             try:
                 user = User.objects.get(id=user_id)
-                Payment.objects.create(
-                    user=user,
-                    stripe_payment_id=payment_intent_id,
-                    amount=amount_total,
-                    status='Paid'
+                plan = (session.get('metadata') or {}).get('plan', 'day')
+                membership = activate_membership_for_user(user, plan, amount_total)
+                try:
+                    with transaction.atomic():
+                        Payment.objects.create(
+                            user=user,
+                            stripe_payment_id=payment_intent_id,
+                            amount=amount_total,
+                            status='Paid'
+                        )
+                except IntegrityError:
+                    logger.info(
+                        "Payment already exists for user %s, payment %s",
+                        user_id,
+                        payment_intent_id,
+                    )
+                    return HttpResponse(status=200)
+                logger.info(
+                    f"Payment record created for user {user_id}, payment {payment_intent_id}, amount {amount_total}"
                 )
-                logger.info(f"Payment record created for user {user_id}, payment {payment_intent_id}, amount {amount_total}")
             except User.DoesNotExist:
                 logger.error(f"User {user_id} not found")
                 return HttpResponse(status=400)

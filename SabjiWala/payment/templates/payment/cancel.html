@@ -1,44 +1,18 @@
 {% extends 'account/base.html' %}
-
 {% block title %}Payment Cancelled{% endblock %}
 
 {% block content %}
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card">
-                <div class="card-header bg-warning text-dark">
-                    <h3 class="card-title mb-0">
-                        <i class="fas fa-times-circle"></i> Payment Cancelled
-                    </h3>
-                </div>
-                <div class="card-body text-center">
-                    <div class="mb-4">
-                        <i class="fas fa-times-circle text-warning" style="font-size: 4rem;"></i>
-                    </div>
-
-                    <h4 class="mb-3">Payment was cancelled</h4>
-
-                    {% if error %}
-                        <div class="alert alert-danger">
-                            <p><strong>Error:</strong> {{ error }}</p>
-                        </div>
-                    {% endif %}
-
-                    <div class="alert alert-info">
-                        <p>Your payment was not processed. No charges have been made to your account.</p>
-                        <p>You can try again or contact support if you need assistance.</p>
-                    </div>
-
-                    <div class="mt-4">
-                        <a href="{% url 'payment_page' %}" class="btn btn-primary">
-                            <i class="fas fa-credit-card"></i> Try Again
-                        </a>
-                        <a href="{% url 'customer_dashboard' %}" class="btn btn-outline-secondary ml-2">
-                            <i class="fas fa-home"></i> Back to Dashboard
-                        </a>
-                    </div>
-                </div>
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8 col-xl-6">
+        <div class="glass-card p-3 p-md-4 text-center">
+            <h2 class="text-warning mb-3">Payment Cancelled</h2>
+            {% if error %}
+            <div class="alert alert-danger text-start"><strong>Error:</strong> {{ error }}</div>
+            {% endif %}
+            <p class="text-muted">No charges were made. You can retry payment anytime.</p>
+            <div class="d-grid d-sm-flex gap-2 justify-content-center">
+                <a href="{% url 'payment_page' %}" class="btn btn-success">Try Again</a>
+                <a href="{% url 'customer_dashboard' %}" class="btn btn-outline-secondary">Back to Dashboard</a>
             </div>
         </div>
     </div>

@@ -1,9 +1,18 @@
 {% extends 'account/base.html' %}
+{% block title %}Delete Product{% endblock %}
+
 {% block content %}
-  <h2>Are you sure you want to delete "{{ sabji.name }}"?</h2>
-  <form method="post">
-    {% csrf_token %}
-    <button type="submit">Yes, Delete</button>
-    <a href="{% url 'home' %}">Cancel</a>
-  </form>
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="glass-card p-3 p-md-4 text-center">
+            <h3 class="mb-2">Delete Product</h3>
+            <p class="text-muted">Are you sure you want to delete <strong>{{ sabji.sabji_name }}</strong>?</p>
+            <form method="post" class="d-grid d-sm-flex gap-2 justify-content-center">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">Yes, Delete</button>
+                <a href="{% url 'seller_sabji_list' %}" class="btn btn-outline-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}

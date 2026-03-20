@@ -1,71 +1,33 @@
 {% extends "account/base.html" %}
-
 {% block title %}Profile{% endblock %}
 
 {% block content %}
-<div class="container my-5">
-    <!-- Page Title -->
-    <div class="text-center mb-4">
-        <h2 class="fw-bold text-success">My Profile</h2>
-        <p class="text-muted">Manage and view your account details</p>
-    </div>
-
-    <!-- Profile Card -->
-    <div class="card shadow-lg border-0 rounded-3">
-        <div class="card-body p-4">
-            <div class="row align-items-center">
-                <!-- Profile Photo (if seller) -->
-                <div class="col-md-4 text-center mb-3 mb-md-0">
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-10">
+        <div class="glass-card p-3 p-md-4 p-lg-5">
+            <div class="row g-4 align-items-center">
+                <div class="col-12 col-md-4 text-center">
                     {% if user.user_type == 'seller' and user.profile_photo %}
-                        <img src="{{ user.profile_photo.url }}" 
-                             alt="Profile Photo" 
-                             class="img-fluid rounded-circle shadow" 
-                             style="width: 150px; height: 150px; object-fit: cover;">
+                    <img src="{{ user.profile_photo.url }}" alt="Profile Photo" class="rounded-circle shadow" style="width: 150px; height: 150px; object-fit: cover;">
                     {% else %}
-                        <img src="https://via.placeholder.com/150" 
-                             alt="Default Profile" 
-                             class="img-fluid rounded-circle shadow" 
-                             style="width: 150px; height: 150px; object-fit: cover;">
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center bg-light border" style="width: 150px; height: 150px; font-size: 2rem;">👤</div>
                     {% endif %}
                 </div>
-
-                <!-- Profile Info -->
-                <div class="col-md-8">
-                    <table class="table table-borderless">
-                        <tr>
-                            <th class="text-muted">Full Name</th>
-                            <td>{{ user.full_name }}</td>
-                        </tr>
-                        <tr>
-                            <th class="text-muted">Email</th>
-                            <td>{{ user.email }}</td>
-                        </tr>
-                        <tr>
-                            <th class="text-muted">Phone</th>
-                            <td>{{ user.phone }}</td>
-                        </tr>
-                        <tr>
-                            <th class="text-muted">User Type</th>
-                            <td>{{ user.user_type|capfirst }}</td>
-                        </tr>
-                        {% if user.user_type == 'customer' %}
-                        <tr>
-                            <th class="text-muted">Age</th>
-                            <td>{{ user.age }}</td>
-                        </tr>
-                        {% endif %}
-                    </table>
+                <div class="col-12 col-md-8">
+                    <h2 class="mb-3">My Profile</h2>
+                    <div class="table-responsive">
+                        <table class="table mb-0">
+                            <tr><th class="text-muted">Full Name</th><td>{{ user.full_name }}</td></tr>
+                            <tr><th class="text-muted">Email</th><td>{{ user.email }}</td></tr>
+                            <tr><th class="text-muted">Phone</th><td>{{ user.phone }}</td></tr>
+                            <tr><th class="text-muted">User Type</th><td>{{ user.user_type|capfirst }}</td></tr>
+                            {% if user.user_type == 'customer' %}<tr><th class="text-muted">Age</th><td>{{ user.age }}</td></tr>{% endif %}
+                        </table>
+                    </div>
+                    <a href="{% url 'edit_profile' %}" class="btn btn-success mt-3">Edit Profile</a>
                 </div>
             </div>
-        </div>
-
-        <!-- Footer with Edit Button -->
-        <div class="card-footer text-center bg-white">
-            <a href="{% url 'edit_profile' %}" class="btn btn-success px-4">
-                <i class="bi bi-pencil-square"></i> Edit Profile
-            </a>
         </div>
     </div>
 </div>
 {% endblock %}
-

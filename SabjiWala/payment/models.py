@@ -5,7 +5,7 @@ User = get_user_model()
 
 class Payment(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    stripe_payment_id = models.CharField(max_length=100)
+    stripe_payment_id = models.CharField(max_length=100, unique=True)
     amount = models.IntegerField()  # in paise
     status = models.CharField(max_length=20)
     created_at = models.DateTimeField(auto_now_add=True)

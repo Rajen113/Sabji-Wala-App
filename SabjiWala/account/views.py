@@ -6,6 +6,9 @@ from django.core.mail import send_mail
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from .models import UserNotification
+from .notifications import send_user_notification
 
 User = get_user_model()
 
@@ -40,7 +43,14 @@ def register_customer(request):
             from_email = settings.EMAIL_HOST_USER or 'noreply@sabjiwala.com'
             recipient_list = [user.email]
 
-            send_mail(subject, message, from_email, recipient_list, fail_silently=False)
+            try:
+                send_mail(subject, message, from_email, recipient_list, fail_silently=False)
+            except Exception:
+                # Don't block registration if email fails (e.g., SMTP auth issues).
+                messages.warning(
+                    request,
+                    "Customer registered successfully, but we couldn't send the welcome email.",
+                )
 
             messages.success(request, 'Customer registered successfully! Check your email.')
             return redirect('login')
@@ -54,7 +64,13 @@ def register_seller(request):
         form = SellerRegistrationForm(request.POST, request.FILES)
         if form.is_valid():
             form.save()
-            messages.success(request, 'Seller registered successfully! Please wait for verification.')
+            if getattr(form, '_upgraded_from_customer', False):
+                messages.success(
+                    request,
+                    'We found your customer account and upgraded it to seller. Please wait for verification.',
+                )
+            else:
+                messages.success(request, 'Seller registered successfully! Please wait for verification.')
             return redirect('login')
     else:
         form = SellerRegistrationForm()
@@ -70,6 +86,11 @@ def login_view(request):
             user = authenticate(request, username=email, password=password)
             if user is not None:
                 auth_login(request, user)
+                send_user_notification(
+                    user.id,
+                    "Login Successful",
+                    "You are now logged in to SabjiWala.",
+                )
 
                 if user.user_type == 'customer':
                     return redirect('customer_dashboard')   # clean redirect
@@ -108,6 +129,11 @@ def edit_profile(request):
         form = UserProfileForm(request.POST, request.FILES, instance=user)
         if form.is_valid():
             form.save()
+            send_user_notification(
+                user.id,
+                "Profile Updated",
+                "Your profile details were updated successfully.",
+            )
             messages.success(request, 'Profile updated successfully!')
             return redirect('profile')
     else:
@@ -116,3 +142,19 @@ def edit_profile(request):
     return render(request, 'account/edit_profile.html', {'form': form})
 
 
+@login_required
+def notifications_page(request):
+    notifications = UserNotification.objects.filter(user=request.user)[:50]
+    return render(
+        request,
+        "account/notificatins.html",
+        {"notifications": notifications},
+    )
+
+
+@login_required
+def mark_notifications_read(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "Method not allowed"}, status=405)
+    UserNotification.objects.filter(user=request.user, is_read=False).update(is_read=True)
+    return JsonResponse({"status": "success"})

@@ -48,10 +48,50 @@ class SellerRegistrationForm(UserCreationForm):
             'password2'
         )
 
+    def clean(self):
+        cleaned_data = super().clean()
+        email = cleaned_data.get('email')
+        phone = cleaned_data.get('phone')
+
+        if not email or not phone:
+            return cleaned_data
+
+        existing_by_email = CustomUser.objects.filter(email__iexact=email).first()
+        existing_by_phone = CustomUser.objects.filter(phone=phone).first()
+
+        if existing_by_email and existing_by_phone and existing_by_email.pk != existing_by_phone.pk:
+            raise forms.ValidationError("Email and phone belong to different accounts.")
+
+        existing = existing_by_email or existing_by_phone
+        if existing:
+            if existing.user_type != 'customer':
+                raise forms.ValidationError("An account already exists with these details.")
+            # Reuse the customer account to create a seller profile.
+            self._existing_customer = existing
+            self._upgraded_from_customer = True
+
+        return cleaned_data
+
+    def _post_clean(self):
+        # Ensure model uniqueness validation treats this as an update when
+        # upgrading an existing customer to seller.
+        if getattr(self, '_existing_customer', None):
+            self.instance = self._existing_customer
+        super()._post_clean()
+
     def save(self, commit=True):
         user = super().save(commit=False)
         user.user_type = 'seller'
         user.is_verified = False  # seller needs verification
+
+        # Ensure the customer account updates to seller with latest details.
+        user.full_name = self.cleaned_data.get('full_name')
+        user.email = self.cleaned_data.get('email')
+        user.phone = self.cleaned_data.get('phone')
+
+        password = self.cleaned_data.get('password1')
+        if password:
+            user.set_password(password)
 
         # Handle live selfie (Base64 → Image file)
         live_selfie_data = self.cleaned_data.get("live_selfie")
