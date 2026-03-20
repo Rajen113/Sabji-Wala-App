@@ -8,15 +8,31 @@
             <h2 class="mb-1">{{ plan|title }} Membership</h2>
             <p class="text-muted mb-3">Complete your secure payment to activate this plan.</p>
 
+            {% if blocked_yearly %}
+            <div class="alert alert-info">
+                Your yearly membership is currently active. You cannot purchase another plan until it expires.
+            </div>
+            {% endif %}
+
             <div class="d-flex justify-content-between align-items-center border rounded-3 p-3 mb-3 bg-white">
                 <div>
                     <div class="fw-semibold">Amount</div>
                     <small class="text-muted">Billed per {{ plan }}</small>
                 </div>
-                <div class="h4 mb-0 text-success">₹{{ price }}</div>
+                <div class="h4 mb-0 text-success">
+                    {% if credit and base_price %}
+                        <span class="text-muted text-decoration-line-through me-2">₹{{ base_price }}</span>
+                    {% endif %}
+                    ₹{{ price }}
+                </div>
             </div>
+            {% if credit %}
+            <div class="alert alert-success">
+                Upgrade credit applied: ₹{{ credit }}
+            </div>
+            {% endif %}
 
-            <button id="checkout-button" class="btn btn-success btn-lg w-100">
+            <button id="checkout-button" class="btn btn-success btn-lg w-100" {% if blocked_yearly %}disabled{% endif %}>
                 Pay Securely
             </button>
 

@@ -9,7 +9,7 @@ import json
 import logging
 from datetime import timedelta
 from django.utils import timezone
-from membership.models import Membership
+from membership.models import Membership, get_plan_prices_for_user_type, PLAN_DAYS, MEMBERSHIP_RATES
 from account.notifications import send_user_notification
 from django.db import IntegrityError, transaction
 
@@ -17,11 +17,6 @@ from django.db import IntegrityError, transaction
 logger = logging.getLogger(__name__)
 
 stripe.api_key = settings.STRIPE_SECRET_KEY
-PLAN_PRICES_INR = {
-    'day': 50,
-    'month': 1200,
-    'year': 12000,
-}
 PLAN_DURATIONS = {
     'day': timedelta(days=1),
     'month': timedelta(days=30),
@@ -34,19 +29,19 @@ def activate_membership_for_user(user, plan, amount_in_paise):
         return None
 
     now = timezone.now()
-    Membership.objects.filter(user=user, active=True).update(active=False)
-    membership = Membership.objects.create(
-        user=user,
-        plan=plan,
-        price=amount_in_paise // 100,
-        start_date=now,
-        end_date=now + PLAN_DURATIONS[plan],
-        active=True,
-    )
+    Membership.objects.filter(user=user, status="active").update(status="inactive")
+    membership, _ = Membership.objects.get_or_create(user=user)
+    membership.plan = plan
+    membership.price = amount_in_paise // 100
+    membership.daily_rate = MEMBERSHIP_RATES.get(user.user_type, 0)
+    membership.status = "active"
+    membership.start_date = now.date()
+    membership.end_date = (now + PLAN_DURATIONS[plan]).date()
+    membership.save()
     send_user_notification(
         user.id,
         "Membership Activated",
-        f"Your {plan} membership is active now.",
+        f"Your {'yearly' if plan == 'year' else plan} membership is active now.",
     )
     return membership
 
@@ -69,10 +64,29 @@ def create_checkout_session(request):
         return JsonResponse({'error': 'Invalid request payload'}, status=400)
 
     plan = (data.get('plan') or 'day').lower()
-    if plan not in PLAN_PRICES_INR:
+    if plan not in PLAN_DURATIONS:
         return JsonResponse({'error': 'Invalid plan selected'}, status=400)
 
-    price = PLAN_PRICES_INR[plan] * 100  # Convert to paise
+    plan_prices = get_plan_prices_for_user_type(request.user.user_type)
+    target_price = plan_prices[plan]
+
+    # Handle upgrade credit and block downgrade while active
+    membership = getattr(request.user, 'membership', None)
+    today = timezone.localdate()
+    if membership and membership.status == 'active' and membership.plan in PLAN_DAYS:
+        if membership.plan == 'year' and membership.end_date and membership.end_date >= today:
+            return JsonResponse({'error': 'Yearly membership is active. You cannot purchase another plan.'}, status=400)
+        if PLAN_DAYS[plan] < PLAN_DAYS[membership.plan]:
+            return JsonResponse({'error': 'Cannot downgrade while membership is active'}, status=400)
+        if PLAN_DAYS[plan] > PLAN_DAYS[membership.plan] and membership.end_date and membership.end_date >= today:
+            total_days = PLAN_DAYS[membership.plan]
+            remaining_days = (membership.end_date - today).days + 1
+            if remaining_days > 0 and total_days > 0:
+                per_day = membership.price / total_days
+                credit = int(round(remaining_days * per_day))
+                target_price = max(0, target_price - credit)
+
+    price = target_price * 100  # Convert to paise
 
     domain_url = request.build_absolute_uri('/')[:-1]
     try:

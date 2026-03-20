@@ -245,7 +245,16 @@
 
                     {% if user.is_authenticated %}
                     <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'nearby_sellers_map' %}active{% endif %}" href="{% url 'nearby_sellers_map' %}">Map</a></li>
-                    <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'membership' %}active{% endif %}" href="{% url 'membership' %}">Membership</a></li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'membership' %}active{% endif %}" href="{% url 'membership' %}">
+                            Membership
+                            {% if membership_active %}
+                                <span class="badge text-bg-success ms-1">Active</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary ms-1">Inactive</span>
+                            {% endif %}
+                        </a>
+                    </li>
 
                     {% if user.user_type == 'customer' %}
                     <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'seller_list' %}active{% endif %}" href="{% url 'seller_list' %}">Sellers</a></li>
@@ -301,5 +310,161 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    {% if user.is_authenticated %}
+    <div id="toast-stack" style="position:fixed;right:18px;bottom:18px;z-index:1055;display:flex;flex-direction:column;gap:12px;max-width:min(92vw,340px);"></div>
+    <div id="notify-panel" style="position:fixed;right:18px;bottom:18px;z-index:1060;background:#ffffff;border:1px solid rgba(15,122,77,0.2);border-radius:16px;box-shadow:0 18px 40px rgba(12,27,26,0.12);padding:14px 16px;min-width:240px;display:none;">
+        <div style="font-weight:700;color:#0f7a4d;margin-bottom:8px;">Notifications</div>
+        <label style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+            <input type="checkbox" id="toast-toggle" />
+            <span style="font-size:13px;color:#31403e;">In‑app toasts</span>
+        </label>
+        <label style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+            <input type="checkbox" id="system-toggle" />
+            <span style="font-size:13px;color:#31403e;">System popups</span>
+        </label>
+        <label style="display:flex;gap:8px;align-items:center;">
+            <input type="checkbox" id="sound-toggle" />
+            <span style="font-size:13px;color:#31403e;">Sound</span>
+        </label>
+        <div id="notify-status" style="font-size:12px;color:#6b7a76;margin-top:8px;">System permission: unknown</div>
+        <button id="notify-test" style="margin-top:10px;width:100%;border:none;border-radius:10px;padding:8px 10px;background:#0f7a4d;color:#ffffff;font-size:13px;">Send Test</button>
+    </div>
+    <button id="notify-gear" style="position:fixed;right:18px;bottom:18px;z-index:1061;background:#0f7a4d;color:#ffffff;border:none;border-radius:999px;padding:10px 12px;font-size:14px;box-shadow:0 12px 24px rgba(12,27,26,0.2);">Notify</button>
+    <script>
+    (function () {
+        const toastStack = document.getElementById("toast-stack");
+        const panel = document.getElementById("notify-panel");
+        const gear = document.getElementById("notify-gear");
+        const toastToggle = document.getElementById("toast-toggle");
+        const systemToggle = document.getElementById("system-toggle");
+        const soundToggle = document.getElementById("sound-toggle");
+        const statusEl = document.getElementById("notify-status");
+        const testBtn = document.getElementById("notify-test");
+
+        const settings = {
+            toast: localStorage.getItem("notify_toast") !== "off",
+            system: localStorage.getItem("notify_system") === "on",
+            sound: localStorage.getItem("notify_sound") !== "off",
+        };
+        toastToggle.checked = settings.toast;
+        systemToggle.checked = settings.system;
+        soundToggle.checked = settings.sound;
+
+        function persist() {
+            localStorage.setItem("notify_toast", settings.toast ? "on" : "off");
+            localStorage.setItem("notify_system", settings.system ? "on" : "off");
+            localStorage.setItem("notify_sound", settings.sound ? "on" : "off");
+        }
+
+        function updateStatus() {
+            if (!("Notification" in window)) {
+                statusEl.textContent = "System permission: unsupported";
+                return;
+            }
+            statusEl.textContent = "System permission: " + Notification.permission;
+        }
+        updateStatus();
+
+        gear.addEventListener("click", () => {
+            panel.style.display = panel.style.display === "none" ? "block" : "none";
+            gear.style.display = "none";
+        });
+        panel.addEventListener("mouseleave", () => {
+            panel.style.display = "none";
+            gear.style.display = "block";
+        });
+
+        toastToggle.addEventListener("change", () => {
+            settings.toast = toastToggle.checked;
+            persist();
+        });
+        systemToggle.addEventListener("change", () => {
+            settings.system = systemToggle.checked;
+            persist();
+            if (settings.system && "Notification" in window && Notification.permission === "default") {
+                Notification.requestPermission().then(updateStatus);
+            }
+        });
+        soundToggle.addEventListener("change", () => {
+            settings.sound = soundToggle.checked;
+            persist();
+        });
+
+        const socketUrl = (window.location.protocol === "https:" ? "wss://" : "ws://") + window.location.host + "/ws/notifications/";
+        const socket = new WebSocket(socketUrl);
+        let audioUnlocked = false;
+
+        function unlockAudio() {
+            audioUnlocked = true;
+            document.removeEventListener("click", unlockAudio);
+            document.removeEventListener("keydown", unlockAudio);
+        }
+        document.addEventListener("click", unlockAudio);
+        document.addEventListener("keydown", unlockAudio);
+
+        function playPing() {
+            if (!audioUnlocked || !settings.sound) return;
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(660, ctx.currentTime);
+            gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.2);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.2);
+        }
+
+        function showToast(title, message) {
+            if (!toastStack || !settings.toast) return;
+            const toast = document.createElement("div");
+            toast.style.background = "#ffffff";
+            toast.style.border = "1px solid rgba(15, 122, 77, 0.25)";
+            toast.style.borderRadius = "14px";
+            toast.style.boxShadow = "0 18px 40px rgba(12, 27, 26, 0.12)";
+            toast.style.padding = "12px 14px";
+            toast.style.fontSize = "14px";
+            toast.innerHTML = `<div style="font-weight:700;color:#0f7a4d;margin-bottom:4px;">${title}</div><div style="color:#334140;">${message}</div>`;
+            toastStack.prepend(toast);
+            setTimeout(() => toast.remove(), 6500);
+        }
+
+        function systemNotify(title, message) {
+            if (!settings.system || !("Notification" in window)) return;
+            if (Notification.permission === "granted") {
+                new Notification(title, { body: message });
+                return;
+            }
+            if (Notification.permission === "default") {
+                Notification.requestPermission().then((perm) => {
+                    if (perm === "granted") {
+                        new Notification(title, { body: message });
+                    }
+                    updateStatus();
+                });
+            }
+        }
+
+        socket.onmessage = function (event) {
+            const data = JSON.parse(event.data || "{}");
+            const title = data.title || "Notification";
+            const message = data.message || "";
+            showToast(title, message);
+            systemNotify(title, message);
+            playPing();
+            window.dispatchEvent(new CustomEvent("sabji:notify", { detail: { title, message } }));
+        };
+
+        testBtn.addEventListener("click", () => {
+            showToast("Test Notification", "This is a test pop notification.");
+            systemNotify("Test Notification", "This is a test pop notification.");
+            playPing();
+        });
+    })();
+    </script>
+    {% endif %}
 </body>
 </html>

@@ -7,8 +7,10 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
+from django.utils import timezone
 from .models import UserNotification
 from .notifications import send_user_notification
+from membership.models import Membership, get_plan_prices_for_user_type, PLAN_DAYS, MEMBERSHIP_RATES
 
 User = get_user_model()
 
@@ -111,10 +113,51 @@ def logout_view(request):
     return redirect('home')
 
 def customer_dashboard(request):
-    return render(request, 'account/customer_dashboard.html')
+    membership = getattr(request.user, 'membership', None)
+    plan_prices = get_plan_prices_for_user_type(request.user.user_type)
+    return render(request, 'account/customer_dashboard.html', {
+        'membership': membership,
+        'plan_prices': plan_prices,
+    })
 
 def seller_dashboard(request):
-    return render(request, 'account/seller_dashboard.html')
+    membership = getattr(request.user, 'membership', None)
+    plan_prices = get_plan_prices_for_user_type(request.user.user_type)
+    return render(request, 'account/seller_dashboard.html', {
+        'membership': membership,
+        'plan_prices': plan_prices,
+    })
+
+@login_required
+def activate_membership(request):
+    if request.method != 'POST':
+        return redirect('home')
+    if not request.user.is_staff:
+        messages.error(request, "Please complete payment to activate your membership.")
+        return redirect('membership')
+    membership = getattr(request.user, 'membership', None)
+    if membership is None:
+        membership = Membership.objects.create(user=request.user)
+    plan = (request.POST.get('plan') or 'day').lower()
+    if plan not in PLAN_DAYS:
+        plan = 'day'
+    daily_rate = MEMBERSHIP_RATES.get(request.user.user_type, 0)
+    # Prevent downgrade while active
+    if membership.status == 'active' and membership.plan in PLAN_DAYS:
+        if PLAN_DAYS[plan] < PLAN_DAYS[membership.plan]:
+            messages.error(request, "You cannot downgrade while your membership is active.")
+            return redirect('seller_dashboard' if request.user.user_type == 'seller' else 'customer_dashboard')
+    membership.plan = plan
+    membership.price = daily_rate * PLAN_DAYS[plan]
+    membership.daily_rate = daily_rate
+    membership.status = 'active'
+    membership.start_date = timezone.localdate()
+    membership.end_date = timezone.localdate() + timezone.timedelta(days=PLAN_DAYS[plan] - 1)
+    membership.save()
+    messages.success(request, "Membership activated successfully.")
+    if request.user.user_type == 'seller':
+        return redirect('seller_dashboard')
+    return redirect('customer_dashboard')
 
 
 @login_required

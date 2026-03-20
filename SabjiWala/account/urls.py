@@ -18,4 +18,5 @@ urlpatterns = [
     path('signup/', views.signup_choice, name='signup_choice'),  # 👈 new choice page
     path('register/customer/', views.register_customer, name='register_customer'),
     path('register/seller/', views.register_seller, name='register_seller'),
+    path('membership/activate/', views.activate_membership, name='activate_membership'),
 ]

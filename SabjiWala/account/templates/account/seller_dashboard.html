@@ -2,6 +2,15 @@
 {% block title %}Seller Dashboard{% endblock %}
 
 {% block content %}
+{% if membership and not membership.is_active %}
+<div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <strong>Membership inactive.</strong> Activate to keep your seller account in good standing.
+    </div>
+    <a href="{% url 'membership' %}" class="btn btn-warning">Activate Now</a>
+</div>
+{% endif %}
+
 <section class="glass-card p-3 p-md-4 p-lg-5">
     <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 align-items-lg-center">
         <div>
@@ -31,6 +40,22 @@
         <div class="glass-card p-3 p-md-4 h-100">
             <h5>Account</h5>
             <p class="text-muted mb-3">Keep your profile complete to build buyer trust.</p>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-muted">Membership</span>
+                {% if membership and membership.is_active %}
+                    <span class="badge text-bg-success">Active</span>
+                {% else %}
+                    <span class="badge text-bg-secondary">Inactive</span>
+                {% endif %}
+            </div>
+            <div class="text-muted small mb-3">
+                Daily Fee: ₹{{ membership.daily_rate|default:"10" }}
+            </div>
+            {% if membership and not membership.is_active %}
+            <div class="mb-3">
+                <a href="{% url 'membership' %}" class="btn btn-success w-100">Choose a Plan</a>
+            </div>
+            {% endif %}
             <a class="btn btn-outline-primary" href="{% url 'profile' %}">Edit Profile</a>
         </div>
     </div>

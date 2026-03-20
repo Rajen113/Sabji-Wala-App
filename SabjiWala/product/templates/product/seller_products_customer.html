@@ -3,19 +3,79 @@
 
 {% block content %}
 <div class="glass-card p-3 p-md-4 mb-4">
-    <h3 class="mb-3">Seller Information</h3>
-    <div class="row g-2">
-        <div class="col-12 col-md-4"><strong>Name:</strong> {{ seller.full_name }}</div>
-        <div class="col-12 col-md-4"><strong>Phone:</strong> {{ seller.phone }}</div>
-        <div class="col-12 col-md-4"><strong>Email:</strong> {{ seller.email }}</div>
+    <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            {% if seller.profile_photo %}
+            <img src="{{ seller.profile_photo.url }}" alt="{{ seller.full_name }}" class="rounded-circle" style="width:72px;height:72px;object-fit:cover;">
+            {% else %}
+            <div class="rounded-circle bg-light d-flex align-items-center justify-content-center" style="width:72px;height:72px;">
+                <span class="text-muted">No Photo</span>
+            </div>
+            {% endif %}
+            <div>
+                <h3 class="mb-1">{{ seller.full_name }}</h3>
+                <div class="text-muted small">
+                    {% if seller.is_verified %}
+                        <span class="badge text-bg-success">Verified Seller</span>
+                    {% else %}
+                        <span class="badge text-bg-secondary">Verification Pending</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            {% if seller.latitude and seller.longitude %}
+            <a href="{% url 'seller_location' seller.id %}" class="btn btn-outline-success btn-sm">View Location</a>
+            {% else %}
+            <span class="text-muted small">Location not available</span>
+            {% endif %}
+        </div>
     </div>
-    <div class="mt-2">
-        {% if seller.latitude and seller.longitude %}
-        <a href="{% url 'seller_location' seller.id %}" class="btn btn-outline-success btn-sm">View Location</a>
-        {% else %}
-        <span class="text-muted small">Location not available</span>
-        {% endif %}
+
+    <div class="row g-3 mt-3">
+        <div class="col-12 col-md-4">
+            <div class="glass-card p-3 h-100">
+                <div class="text-muted small">Phone</div>
+                <div class="fw-semibold">{{ seller.phone }}</div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="glass-card p-3 h-100">
+                <div class="text-muted small">Email</div>
+                <div class="fw-semibold">{{ seller.email }}</div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="glass-card p-3 h-100">
+                <div class="text-muted small">Joined</div>
+                <div class="fw-semibold">{{ seller.created_at|date:"d M Y" }}</div>
+            </div>
+        </div>
     </div>
+
+    <div class="row g-3 mt-1">
+        <div class="col-12 col-md-6">
+            <div class="glass-card p-3 h-100">
+                <div class="text-muted small">Government ID</div>
+                {% if seller.government_id %}
+                    <a href="{{ seller.government_id.url }}" class="btn btn-outline-primary btn-sm mt-2" target="_blank">View Document</a>
+                {% else %}
+                    <div class="text-muted small mt-2">Not provided</div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-12 col-md-6">
+            <div class="glass-card p-3 h-100">
+                <div class="text-muted small">Live Selfie</div>
+                {% if seller.live_selfie %}
+                    <img src="{{ seller.live_selfie.url }}" alt="Live Selfie" class="img-fluid rounded mt-2" style="max-height:140px;object-fit:cover;">
+                {% else %}
+                    <div class="text-muted small mt-2">Not provided</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
 </div>
 
 <h4 class="mb-3">Products by {{ seller.full_name }}</h4>
