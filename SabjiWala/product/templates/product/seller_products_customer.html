@@ -2,96 +2,428 @@
 {% block title %}{{ seller.full_name }} - Products{% endblock %}
 
 {% block content %}
-<div class="glass-card p-3 p-md-4 mb-4">
-    <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
-        <div class="d-flex align-items-center gap-3">
-            {% if seller.profile_photo %}
-            <img src="{{ seller.profile_photo.url }}" alt="{{ seller.full_name }}" class="rounded-circle" style="width:72px;height:72px;object-fit:cover;">
-            {% else %}
-            <div class="rounded-circle bg-light d-flex align-items-center justify-content-center" style="width:72px;height:72px;">
-                <span class="text-muted">No Photo</span>
-            </div>
-            {% endif %}
-            <div>
-                <h3 class="mb-1">{{ seller.full_name }}</h3>
-                <div class="text-muted small">
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Serif+Display&display=swap');
+
+    :root {
+        --seller-bg: linear-gradient(135deg, #f7fbf8 0%, #fffaf2 100%);
+        --seller-card: rgba(255, 255, 255, 0.88);
+        --seller-border: rgba(18, 41, 34, 0.08);
+        --seller-shadow: 0 18px 45px rgba(16, 33, 31, 0.08);
+        --seller-ink: #132320;
+        --seller-muted: #6b7d79;
+        --seller-accent: #138a57;
+        --seller-accent-dark: #0d6b43;
+        --seller-warm: #f5b33d;
+    }
+
+    .seller-page {
+        font-family: "Space Grotesk", sans-serif;
+        padding: 20px 0 40px;
+        background: var(--seller-bg);
+        border-radius: 28px;
+    }
+
+    .seller-card,
+    .product-card,
+    .info-card,
+    .media-card {
+        background: var(--seller-card);
+        border: 1px solid var(--seller-border);
+        box-shadow: var(--seller-shadow);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+    }
+
+    .seller-card {
+        border-radius: 28px;
+        padding: 22px;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .seller-card::before {
+        content: "";
+        position: absolute;
+        top: -90px;
+        right: -90px;
+        width: 220px;
+        height: 220px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(19, 138, 87, 0.12), transparent 70%);
+        pointer-events: none;
+    }
+
+    .seller-avatar {
+        width: 88px;
+        height: 88px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid rgba(19, 138, 87, 0.12);
+        box-shadow: 0 10px 24px rgba(19, 138, 87, 0.15);
+    }
+
+    .seller-avatar-placeholder {
+        width: 88px;
+        height: 88px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #eef6f0, #fff6e8);
+        color: var(--seller-muted);
+        font-size: 13px;
+        border: 2px dashed rgba(19, 138, 87, 0.18);
+    }
+
+    .seller-name {
+        font-size: clamp(1.5rem, 3vw, 2rem);
+        font-weight: 700;
+        color: var(--seller-ink);
+        margin-bottom: 6px;
+    }
+
+    .seller-subtitle {
+        color: var(--seller-muted);
+        font-size: 14px;
+    }
+
+    .seller-badge {
+        border-radius: 999px;
+        padding: 7px 14px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: .4px;
+    }
+
+    .seller-badge.verified {
+        background: rgba(19, 138, 87, 0.12);
+        color: var(--seller-accent-dark);
+        border: 1px solid rgba(19, 138, 87, 0.18);
+    }
+
+    .seller-badge.pending {
+        background: rgba(108, 117, 125, 0.12);
+        color: #58636b;
+        border: 1px solid rgba(108, 117, 125, 0.18);
+    }
+
+    .action-btn {
+        border-radius: 14px;
+        padding: 10px 18px;
+        font-weight: 600;
+        border: none;
+        transition: all .25s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .action-btn.primary {
+        background: linear-gradient(135deg, var(--seller-accent), var(--seller-accent-dark));
+        color: #fff;
+        box-shadow: 0 12px 28px rgba(19, 138, 87, 0.22);
+    }
+
+    .action-btn.primary:hover {
+        color: #fff;
+        transform: translateY(-2px);
+    }
+
+    .action-btn.light {
+        background: #fff;
+        color: var(--seller-accent-dark);
+        border: 1px solid rgba(19, 138, 87, 0.14);
+    }
+
+    .section-grid {
+        margin-top: 18px;
+    }
+
+    .info-card,
+    .media-card {
+        border-radius: 20px;
+        padding: 18px;
+        height: 100%;
+    }
+
+    .label-text {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--seller-muted);
+        margin-bottom: 6px;
+        font-weight: 700;
+    }
+
+    .value-text {
+        color: var(--seller-ink);
+        font-weight: 600;
+        word-break: break-word;
+    }
+
+    .doc-btn {
+        margin-top: 10px;
+        border-radius: 12px;
+        padding: 9px 14px;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .selfie-img {
+        width: 100%;
+        max-height: 180px;
+        object-fit: cover;
+        border-radius: 16px;
+        margin-top: 10px;
+        border: 1px solid rgba(19, 138, 87, 0.10);
+    }
+
+    .products-header {
+        margin: 32px 0 18px;
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .products-title {
+        font-size: clamp(1.4rem, 3vw, 2rem);
+        font-weight: 700;
+        color: var(--seller-ink);
+        margin: 0;
+    }
+
+    .products-subtitle {
+        color: var(--seller-muted);
+        font-size: 14px;
+    }
+
+    .product-card {
+        border-radius: 22px;
+        padding: 14px;
+        height: 100%;
+        transition: transform .28s ease, box-shadow .28s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .product-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 24px 55px rgba(16, 33, 31, 0.12);
+    }
+
+    .product-image-wrap {
+        border-radius: 18px;
+        overflow: hidden;
+        background: linear-gradient(135deg, #eef7f1, #fff8ec);
+        margin-bottom: 12px;
+    }
+
+    .product-image {
+        width: 100%;
+        height: 180px;
+        object-fit: cover;
+        display: block;
+        transition: transform .35s ease;
+    }
+
+    .product-card:hover .product-image {
+        transform: scale(1.05);
+    }
+
+    .product-placeholder {
+        height: 180px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--seller-muted);
+        font-size: 14px;
+    }
+
+    .product-name {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--seller-ink);
+        margin-bottom: 6px;
+    }
+
+    .product-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .product-price {
+        color: var(--seller-accent-dark);
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    .product-qty {
+        background: rgba(19, 138, 87, 0.08);
+        color: #34564d;
+        padding: 5px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .empty-products {
+        background: rgba(255,255,255,0.78);
+        border: 1px dashed rgba(19, 138, 87, 0.18);
+        border-radius: 22px;
+        padding: 40px 20px;
+        text-align: center;
+        color: var(--seller-muted);
+        box-shadow: var(--seller-shadow);
+    }
+
+    @media (max-width: 767px) {
+        .seller-page {
+            border-radius: 20px;
+            padding: 14px 0 28px;
+        }
+
+        .seller-card {
+            padding: 18px;
+            border-radius: 22px;
+        }
+
+        .seller-avatar,
+        .seller-avatar-placeholder {
+            width: 72px;
+            height: 72px;
+        }
+
+        .product-image,
+        .product-placeholder {
+            height: 150px;
+        }
+    }
+</style>
+
+<div class="container seller-page px-3 px-md-4">
+
+    <div class="seller-card mb-4">
+        <div class="d-flex flex-column flex-lg-row justify-content-between gap-4">
+            <div class="d-flex align-items-center gap-3">
+                {% if seller.profile_photo %}
+                    <img src="{{ seller.profile_photo.url }}" alt="{{ seller.full_name }}" class="seller-avatar">
+                {% else %}
+                    <div class="seller-avatar-placeholder">No Photo</div>
+                {% endif %}
+
+                <div>
+                    <h2 class="seller-name">{{ seller.full_name }}</h2>
+                    <div class="seller-subtitle mb-2">Trusted seller profile and available products</div>
+
                     {% if seller.is_verified %}
-                        <span class="badge text-bg-success">Verified Seller</span>
+                        <span class="seller-badge verified">✔ Verified Seller</span>
                     {% else %}
-                        <span class="badge text-bg-secondary">Verification Pending</span>
+                        <span class="seller-badge pending">Verification Pending</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center">
+                {% if seller.latitude and seller.longitude %}
+                    <a href="{% url 'seller_location' seller.id %}" class="action-btn primary">View Location</a>
+                {% else %}
+                    <span class="seller-subtitle">Location not available</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="row g-3 section-grid">
+            <div class="col-12 col-md-4">
+                <div class="info-card">
+                    <div class="label-text">Phone</div>
+                    <div class="value-text">{{ seller.phone }}</div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <div class="info-card">
+                    <div class="label-text">Email</div>
+                    <div class="value-text">{{ seller.email }}</div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <div class="info-card">
+                    <div class="label-text">Joined</div>
+                    <div class="value-text">{{ seller.created_at|date:"d M Y" }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mt-1">
+            <div class="col-12 col-md-6">
+                <div class="media-card">
+                    <div class="label-text">Government ID</div>
+                    {% if seller.government_id %}
+                        <a href="{{ seller.government_id.url }}" target="_blank" class="btn btn-outline-primary doc-btn">
+                            View Document
+                        </a>
+                    {% else %}
+                        <div class="seller-subtitle mt-2">Not provided</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <div class="media-card">
+                    <div class="label-text">Live Selfie</div>
+                    {% if seller.live_selfie %}
+                        <img src="{{ seller.live_selfie.url }}" alt="Live Selfie" class="selfie-img">
+                    {% else %}
+                        <div class="seller-subtitle mt-2">Not provided</div>
                     {% endif %}
                 </div>
             </div>
         </div>
-        <div class="d-flex align-items-center gap-2">
-            {% if seller.latitude and seller.longitude %}
-            <a href="{% url 'seller_location' seller.id %}" class="btn btn-outline-success btn-sm">View Location</a>
-            {% else %}
-            <span class="text-muted small">Location not available</span>
-            {% endif %}
+    </div>
+
+    <div class="products-header">
+        <div>
+            <h3 class="products-title">Products by {{ seller.full_name }}</h3>
+            <div class="products-subtitle">Fresh items listed by this seller</div>
         </div>
     </div>
 
-    <div class="row g-3 mt-3">
-        <div class="col-12 col-md-4">
-            <div class="glass-card p-3 h-100">
-                <div class="text-muted small">Phone</div>
-                <div class="fw-semibold">{{ seller.phone }}</div>
+    <div class="row g-3 g-md-4">
+        {% for sabji in products %}
+        <div class="col-6 col-md-4 col-lg-3">
+            <div class="product-card">
+                <div class="product-image-wrap">
+                    {% if sabji.product_img %}
+                        <img src="{{ sabji.product_img.url }}" alt="{{ sabji.sabji_name }}" class="product-image">
+                    {% else %}
+                        <div class="product-placeholder">No Image</div>
+                    {% endif %}
+                </div>
+
+                <h6 class="product-name">{{ sabji.sabji_name }}</h6>
+
+                <div class="product-meta">
+                    <span class="product-price">₹{{ sabji.price }}</span>
+                    <span class="product-qty">{{ sabji.quantity }}</span>
+                </div>
             </div>
         </div>
-        <div class="col-12 col-md-4">
-            <div class="glass-card p-3 h-100">
-                <div class="text-muted small">Email</div>
-                <div class="fw-semibold">{{ seller.email }}</div>
+        {% empty %}
+        <div class="col-12">
+            <div class="empty-products">
+                <h5 class="mb-2">No products available</h5>
+                <p class="mb-0">This seller has not added any products yet.</p>
             </div>
         </div>
-        <div class="col-12 col-md-4">
-            <div class="glass-card p-3 h-100">
-                <div class="text-muted small">Joined</div>
-                <div class="fw-semibold">{{ seller.created_at|date:"d M Y" }}</div>
-            </div>
-        </div>
+        {% endfor %}
     </div>
 
-    <div class="row g-3 mt-1">
-        <div class="col-12 col-md-6">
-            <div class="glass-card p-3 h-100">
-                <div class="text-muted small">Government ID</div>
-                {% if seller.government_id %}
-                    <a href="{{ seller.government_id.url }}" class="btn btn-outline-primary btn-sm mt-2" target="_blank">View Document</a>
-                {% else %}
-                    <div class="text-muted small mt-2">Not provided</div>
-                {% endif %}
-            </div>
-        </div>
-        <div class="col-12 col-md-6">
-            <div class="glass-card p-3 h-100">
-                <div class="text-muted small">Live Selfie</div>
-                {% if seller.live_selfie %}
-                    <img src="{{ seller.live_selfie.url }}" alt="Live Selfie" class="img-fluid rounded mt-2" style="max-height:140px;object-fit:cover;">
-                {% else %}
-                    <div class="text-muted small mt-2">Not provided</div>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-
-</div>
-
-<h4 class="mb-3">Products by {{ seller.full_name }}</h4>
-<div class="row g-3 g-md-4">
-    {% for sabji in products %}
-    <div class="col-6 col-md-4 col-lg-3">
-        <div class="glass-card p-2 p-md-3 h-100">
-            {% if sabji.product_img %}
-            <img src="{{ sabji.product_img.url }}" class="img-fluid rounded mb-2" alt="{{ sabji.sabji_name }}" style="height:140px; width:100%; object-fit:cover;">
-            {% endif %}
-            <h6 class="mb-1">{{ sabji.sabji_name }}</h6>
-            <div class="small text-muted">₹{{ sabji.price }} | {{ sabji.quantity }}</div>
-        </div>
-    </div>
-    {% empty %}
-    <p class="text-muted">No products available from this seller.</p>
-    {% endfor %}
 </div>
 {% endblock %}

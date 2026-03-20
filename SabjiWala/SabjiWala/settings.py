@@ -214,3 +214,7 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 STRIPE_PUBLISHABLE_KEY = config('STRIPE_PUBLISHABLE_KEY', default='')
 STRIPE_SECRET_KEY = config('STRIPE_SECRET_KEY', default='')
 STRIPE_WEBHOOK_SECRET = config('STRIPE_WEBHOOK_SECRET', default='')
+
+# Notification toggles
+SEND_EMAIL_NOTIFICATIONS = config('SEND_EMAIL_NOTIFICATIONS', default=True, cast=bool)
+LOGIN_EMAIL_COOLDOWN_HOURS = config('LOGIN_EMAIL_COOLDOWN_HOURS', default=0, cast=int)

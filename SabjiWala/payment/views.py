@@ -12,6 +12,7 @@ from django.utils import timezone
 from membership.models import Membership, get_plan_prices_for_user_type, PLAN_DAYS, MEMBERSHIP_RATES
 from account.notifications import send_user_notification
 from django.db import IntegrityError, transaction
+from django.core.mail import send_mail
 
 # Set up logging
 logger = logging.getLogger(__name__)
@@ -43,6 +44,17 @@ def activate_membership_for_user(user, plan, amount_in_paise):
         "Membership Activated",
         f"Your {'yearly' if plan == 'year' else plan} membership is active now.",
     )
+    try:
+        if getattr(settings, "SEND_EMAIL_NOTIFICATIONS", True):
+            send_mail(
+                "Membership Activated",
+                f"Hi {user.full_name},\n\nYour {'yearly' if plan == 'year' else plan} membership is now active.",
+                settings.EMAIL_HOST_USER or 'noreply@sabjiwala.com',
+                [user.email],
+                fail_silently=False,
+            )
+    except Exception:
+        pass
     return membership
 
 @login_required

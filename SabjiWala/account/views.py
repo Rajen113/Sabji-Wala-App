@@ -46,7 +46,8 @@ def register_customer(request):
             recipient_list = [user.email]
 
             try:
-                send_mail(subject, message, from_email, recipient_list, fail_silently=False)
+                if getattr(settings, "SEND_EMAIL_NOTIFICATIONS", True):
+                    send_mail(subject, message, from_email, recipient_list, fail_silently=False)
             except Exception:
                 # Don't block registration if email fails (e.g., SMTP auth issues).
                 messages.warning(
@@ -65,7 +66,19 @@ def register_seller(request):
     if request.method == 'POST':
         form = SellerRegistrationForm(request.POST, request.FILES)
         if form.is_valid():
-            form.save()
+            user = form.save()
+            # Send seller registration email
+            try:
+                if getattr(settings, "SEND_EMAIL_NOTIFICATIONS", True):
+                    send_mail(
+                        'Seller Registration Received',
+                        f'Hi {user.full_name},\n\nYour seller registration has been received. We will verify your account shortly.',
+                        settings.EMAIL_HOST_USER or 'noreply@sabjiwala.com',
+                        [user.email],
+                        fail_silently=False,
+                    )
+            except Exception:
+                pass
             if getattr(form, '_upgraded_from_customer', False):
                 messages.success(
                     request,
@@ -93,6 +106,31 @@ def login_view(request):
                     "Login Successful",
                     "You are now logged in to SabjiWala.",
                 )
+                # Send login email
+                try:
+                    if getattr(settings, "SEND_EMAIL_NOTIFICATIONS", True):
+                        cooldown_hours = getattr(settings, "LOGIN_EMAIL_COOLDOWN_HOURS", 24)
+                        now = timezone.now()
+                        last_sent = user.last_login_email_sent_at
+                        if not last_sent or (now - last_sent).total_seconds() >= cooldown_hours * 3600:
+                            send_mail(
+                                subject='Security Alert - New Login to Your SabjiWala Account',
+                                message=(
+                                    f"Dear {user.full_name},\n\n"
+                                    f"This is a security notification to inform you that your SabjiWala account was recently accessed successfully.\n\n"
+                                    f"If this login was made by you, you can safely ignore this email.\n"
+                                    f"If you suspect unauthorized access, please change your password immediately and reach out to our support team.\n\n"
+                                    f"Regards,\n"
+                                    f"SabjiWala Support Team"
+                                ),
+                                from_email=settings.EMAIL_HOST_USER or 'noreply@sabjiwala.com',
+                                recipient_list=[user.email],
+                                fail_silently=False,
+                            )
+                            user.last_login_email_sent_at = now
+                            user.save(update_fields=["last_login_email_sent_at"])
+                except Exception:
+                    pass
 
                 if user.user_type == 'customer':
                     return redirect('customer_dashboard')   # clean redirect
@@ -177,6 +215,18 @@ def edit_profile(request):
                 "Profile Updated",
                 "Your profile details were updated successfully.",
             )
+            # Send profile update email
+            try:
+                if getattr(settings, "SEND_EMAIL_NOTIFICATIONS", True):
+                    send_mail(
+                        'Profile Updated',
+                        f'Hi {user.full_name},\n\nYour SabjiWala profile details were updated.',
+                        settings.EMAIL_HOST_USER or 'noreply@sabjiwala.com',
+                        [user.email],
+                        fail_silently=False,
+                    )
+            except Exception:
+                pass
             messages.success(request, 'Profile updated successfully!')
             return redirect('profile')
     else:

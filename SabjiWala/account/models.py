@@ -49,6 +49,7 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
 
 
     email_verified = models.BooleanField(default=False)
+    last_login_email_sent_at = models.DateTimeField(null=True, blank=True)
 
     objects = CustomUserManager()
 
