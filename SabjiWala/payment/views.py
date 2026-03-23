@@ -59,7 +59,29 @@ def activate_membership_for_user(user, plan, amount_in_paise):
 
 @login_required
 def payment_page(request):
-    return render(request, 'payment/payment.html', {'stripe_publishable_key': settings.STRIPE_PUBLISHABLE_KEY})
+    plan_prices = get_plan_prices_for_user_type(request.user.user_type)
+    credit = 0
+    blocked_yearly = False
+    membership = getattr(request.user, 'membership', None)
+    today = timezone.localdate()
+    if membership and membership.status == 'active' and membership.plan in PLAN_DAYS:
+        if membership.plan == 'year' and membership.end_date and membership.end_date >= today:
+            blocked_yearly = True
+        total_days = PLAN_DAYS[membership.plan]
+        remaining_days = max(0, (membership.end_date - today).days + 1) if membership.end_date else 0
+        if remaining_days > 0 and total_days > 0:
+            per_day = membership.price / total_days
+            credit = int(per_day * remaining_days)
+
+    context = {
+        'stripe_publishable_key': settings.STRIPE_PUBLISHABLE_KEY,
+        'prices': plan_prices,
+        'credit': credit,
+        'blocked_yearly': blocked_yearly,
+        'membership': membership,
+        'plan_days': PLAN_DAYS,
+    }
+    return render(request, 'payment/payment.html', context)
 
 @login_required
 def create_checkout_session(request):

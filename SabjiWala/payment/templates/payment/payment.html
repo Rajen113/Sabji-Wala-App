@@ -5,19 +5,67 @@
 <div class="row justify-content-center">
     <div class="col-12 col-lg-8 col-xl-6">
         <div class="glass-card p-3 p-md-4 mb-3">
-            <h2 class="mb-1">Daily Membership</h2>
-            <p class="text-muted mb-3">Secure checkout for your default daily plan.</p>
+            {% if membership and membership.is_active %}
+            <div class="alert alert-success mb-4">
+                <h5>✅ Active {{ membership.plan|title }} Membership</h5>
+                <p class="mb-1">Valid until: {{ membership.end_date }}</p>
+                <p class="mb-2">Daily rate: ₹{{ membership.daily_rate }}</p>
+                {% if not blocked_yearly %}
+                <h6 class="text-primary">Ready to upgrade?</h6>
+                {% endif %}
+            </div>
+            {% endif %}
 
-            <div class="d-flex justify-content-between align-items-center border rounded-3 p-3 mb-3 bg-white">
-                <div>
-                    <div class="fw-semibold">Amount</div>
-                    <small class="text-muted">Per day</small>
+            {% if credit > 0 %}
+            <div class="alert alert-info">
+                <strong>Upgrade Credit Available:</strong> ₹{{ credit }}
+            </div>
+            {% endif %}
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-4 col-sm-6">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body text-center p-4">
+                            <h5 class="card-title">Daily</h5>
+                            <h3 class="text-success mb-1">₹{{ prices.day }}</h3>
+                            <small class="text-muted">1 Day</small>
+                        </div>
+                        <div class="card-footer bg-transparent border-0">
+                            <button class="btn btn-success w-100 checkout-btn" data-plan="day">Buy Daily</button>
+                        </div>
+                    </div>
                 </div>
-                <div class="h4 mb-0 text-success">₹50</div>
+                <div class="col-md-4 col-sm-6">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body text-center p-4">
+                            <h5 class="card-title">Monthly</h5>
+                            <h3 class="text-success mb-1">₹{{ prices.month }}</h3>
+                            <small class="text-muted">30 Days <span class="badge bg-success fs-2px ms-1">10% off</span></small>
+                        </div>
+                        <div class="card-footer bg-transparent border-0">
+                            <button class="btn btn-success w-100 checkout-btn" data-plan="month">Buy Monthly</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 col-sm-6">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body text-center p-4">
+                            <h5 class="card-title">Yearly</h5>
+                            <h3 class="text-success mb-1">₹{{ prices.year }}</h3>
+                            <small class="text-muted">365 Days <span class="badge bg-success fs-2px ms-1">25% off</span></small>
+                        </div>
+                        <div class="card-footer bg-transparent border-0">
+                            {% if blocked_yearly %}
+                            <button class="btn btn-secondary w-100" disabled>Yearly Blocked</button>
+                            {% else %}
+                            <button class="btn btn-success w-100 checkout-btn" data-plan="year">Buy Yearly</button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <button id="checkout-button" class="btn btn-success btn-lg w-100">Pay Securely</button>
-            <p class="small text-muted mt-3 mb-0">Payments are processed securely by Stripe.</p>
+            <p class="small text-muted text-center">Secure payments powered by <strong>Stripe</strong></p>
         </div>
     </div>
 </div>
@@ -25,42 +73,47 @@
 <script src="https://js.stripe.com/v3/"></script>
 <script>
 const stripe = Stripe("{{ stripe_publishable_key }}");
-const button = document.getElementById("checkout-button");
 
-button.addEventListener("click", function () {
-    button.disabled = true;
-    button.textContent = "Processing...";
+document.addEventListener('DOMContentLoaded', function () {
+  const buttons = document.querySelectorAll('.checkout-btn:not(.disabled)');
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      const plan = this.dataset.plan;
+      const originalText = this.textContent;
+      this.disabled = true;
+      this.textContent = 'Processing...';
 
-    fetch("{% url 'create_checkout_session' %}", {
+      fetch("{% url 'create_checkout_session' %}", {
         method: "POST",
         headers: {
-            "X-CSRFToken": "{{ csrf_token }}",
-            "Content-Type": "application/json"
+          "X-CSRFToken": "{{ csrf_token }}",
+          "Content-Type": "application/json"
         },
-        body: JSON.stringify({ plan: "day" })
-    })
-    .then(response => response.json())
-    .then(session => {
+        body: JSON.stringify({ plan: plan })
+      })
+      .then(response => response.json())
+      .then(session => {
         if (session.error) {
-            alert("Error: " + session.error);
-            button.disabled = false;
-            button.textContent = "Pay Securely";
-            return;
+          alert("Error: " + session.error);
+          this.disabled = false;
+          this.textContent = originalText;
+          return;
         }
         return stripe.redirectToCheckout({ sessionId: session.id });
-    })
-    .then(result => {
+      })
+      .then(result => {
         if (result && result.error) {
-            alert(result.error.message);
-            button.disabled = false;
-            button.textContent = "Pay Securely";
+          alert(result.error.message);
         }
-    })
-    .catch(() => {
+      })
+      .catch(error => {
+        console.error('Error:', error);
         alert("An error occurred. Please try again.");
-        button.disabled = false;
-        button.textContent = "Pay Securely";
+        this.disabled = false;
+        this.textContent = originalText;
+      });
     });
+  });
 });
 </script>
 {% endblock %}
