@@ -1,92 +1,120 @@
 {% extends "account/base.html" %}
-{% block title %}Nearby Sellers{% endblock %}
+{% block title %}Nearby Sellers Map{% endblock %}
+
 {% block content %}
-<div class="row">
-    <div class="col-md-3 mb-3">
-        <div class="card shadow-sm p-3">
-            <h5 class="text-center mb-3">Filter & Request</h5>
-            <input type="number" id="radiusInput" class="form-control mb-2" value="1000" min="100" max="5000">
-            <input type="text" id="vegInput" class="form-control mb-2" placeholder="Enter sabji (e.g. Aalu)">
-            <button id="update-btn" class="btn btn-primary w-100 mb-2">📍 Update My Location</button>
-            <button id="request-sabji" class="btn btn-success w-100">📩 Request Sabji</button>
+<div class="row g-3">
+    <div class="col-12 col-lg-4">
+        <div class="glass-card p-3 p-md-4">
+            <h4 class="mb-3">Find Nearby Sellers</h4>
+            <div class="mb-3">
+                <label for="radiusInput" class="form-label">Search Radius (meters)</label>
+                <input type="number" id="radiusInput" class="form-control" value="1000" min="100" max="5000">
+            </div>
+            <div class="mb-3">
+                <label for="vegInput" class="form-label">Request Sabji</label>
+                <input type="text" id="vegInput" class="form-control" placeholder="e.g. Aalu, Tomato">
+            </div>
+            <button id="update-btn" class="btn btn-success w-100 mb-2">Update My Location</button>
+            <button id="request-sabji" class="btn btn-outline-success w-100">📩 Send Sabji Request</button>
+            <p class="small text-muted mt-3 mb-0">Allow browser location access to see sellers around you.</p>
         </div>
     </div>
-    <div class="col-md-9">
-        <div id="map" style="height:75vh;width:100%;border-radius:10px;border:2px solid #ccc;"></div>
+    <div class="col-12 col-lg-8">
+        <div class="glass-card p-2 p-md-3">
+            <div id="map" style="height: clamp(340px, 65vh, 640px); width: 100%; border-radius: 14px;"></div>
+        </div>
     </div>
 </div>
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.Default.css" />
 <script src="https://unpkg.com/leaflet.markercluster/dist/leaflet.markercluster.js"></script>
 
 <script>
-var map = L.map('map').setView([20.5937,78.9629],5);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+const map = L.map('map').setView([20.5937, 78.9629], 5);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors' }).addTo(map);
 
-var markers = L.markerClusterGroup();
-var myMarker=null, myCircle=null;
-var radius = parseInt(document.getElementById('radiusInput').value) || 1000;
+const markers = L.markerClusterGroup();
+let myMarker = null;
+let myCircle = null;
+let radius = Number(document.getElementById('radiusInput').value) || 1000;
 
-var icons = {
-    seller: L.icon({ iconUrl:'https://maps.gstatic.com/mapfiles/ms2/micons/green-dot.png', iconSize:[32,32], iconAnchor:[16,32]}),
-    self: L.icon({ iconUrl:'https://maps.gstatic.com/mapfiles/ms2/micons/blue-dot.png', iconSize:[32,32], iconAnchor:[16,32]})
-};
+const sellerIcon = L.icon({ iconUrl: 'https://maps.gstatic.com/mapfiles/ms2/micons/green-dot.png', iconSize:[32,32], iconAnchor:[16,32] });
+const selfIcon = L.icon({ iconUrl: 'https://maps.gstatic.com/mapfiles/ms2/micons/blue-dot.png', iconSize:[32,32], iconAnchor:[16,32] });
 
-function distance(lat1, lon1, lat2, lon2){
-    const R=6371000;
-    const toRad=x=>x*Math.PI/180;
-    const dLat=toRad(lat2-lat1);
-    const dLon=toRad(lon2-lon1);
-    const a=Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
-    return R*2*Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+function distance(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const toRad = x => x * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function updateLocation(){
-    if(navigator.geolocation){
-        navigator.geolocation.getCurrentPosition(function(pos){
-            var lat=pos.coords.latitude;
-            var lng=pos.coords.longitude;
-            radius=parseInt(document.getElementById('radiusInput').value)||1000;
-            if(myMarker) map.removeLayer(myMarker);
-            if(myCircle) map.removeLayer(myCircle);
-            myMarker=L.marker([lat,lng],{icon:icons.self}).addTo(map).bindPopup("<b>You are here</b>");
-            myCircle=L.circle([lat,lng],{color:'#007bff',fillColor:'#007bff',fillOpacity:0.2,radius:radius}).addTo(map);
-            map.setView([lat,lng],14);
-
-            fetch("{% url 'update_location' %}",{
-                method:"POST",
-                headers:{"Content-Type":"application/json","X-CSRFToken":"{{ csrf_token }}"},
-                body:JSON.stringify({latitude:lat,longitude:lng})
-            });
-
-            loadSellers(lat,lng);
-        });
-    }
-}
-
-function loadSellers(myLat=null,myLng=null){
-    fetch("{% url 'all_sellers' %}").then(res=>res.json()).then(data=>{
+function loadSellers(myLat=null, myLng=null) {
+    fetch("{% url 'all_sellers' %}")
+    .then(res => res.json())
+    .then(data => {
         markers.clearLayers();
-        data.forEach(u=>{
-            if(myLat && myLng){
-                if(distance(myLat,myLng,u.lat,u.lng)>radius) return;
-            }
-            var popup=`<div style="text-align:center"><img src="${u.photo||'https://via.placeholder.com/80'}" style="width:80px;height:80px;border-radius:50%"><br/><b>${u.name}</b><br/><a href="tel:${u.phone}">📞 ${u.phone}</a></div>`;
-            L.marker([u.lat,u.lng],{icon:icons.seller}).bindPopup(popup).addTo(markers);
+        data.forEach(s => {
+            if (myLat !== null && myLng !== null && distance(myLat, myLng, s.lat, s.lng) > radius) return;
+            const popup = `
+                <div style="text-align:center;min-width:150px;">
+                    <img src="${s.photo || 'https://via.placeholder.com/70'}" alt="Profile" style="width:64px;height:64px;border-radius:50%;object-fit:cover;margin-bottom:6px;" />
+                    <div><strong>${s.name}</strong></div>
+                    <div><a href="tel:${s.phone}">${s.phone}</a></div>
+                    <a href="/product/sellers/${s.id}/products/" target="_blank">View Products</a>
+                </div>`;
+            markers.addLayer(L.marker([s.lat, s.lng], {icon: sellerIcon}).bindPopup(popup));
         });
         map.addLayer(markers);
+        if (markers.getLayers().length) {
+            map.fitBounds(markers.getBounds().pad(0.2));
+        }
     });
 }
 
-document.getElementById('update-btn').addEventListener('click',updateLocation);
-document.getElementById('request-sabji').addEventListener('click',function(){
-    var veg=document.getElementById('vegInput').value||"Sabji Needed";
-    fetch("{% url 'request_sabji' %}",{
-        method:"POST",
-        headers:{"Content-Type":"application/json","X-CSRFToken":"{{ csrf_token }}"},
-        body:JSON.stringify({vegetable:veg})
-    }).then(res=>res.json()).then(data=>alert(data.message));
+function updateLocation() {
+    if (!navigator.geolocation) {
+        alert('Geolocation is not supported.');
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(pos => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        radius = Number(document.getElementById('radiusInput').value) || 1000;
+
+        if (myMarker) map.removeLayer(myMarker);
+        if (myCircle) map.removeLayer(myCircle);
+
+        myMarker = L.marker([lat, lng], {icon: selfIcon}).addTo(map).bindPopup('You are here').openPopup();
+        myCircle = L.circle([lat, lng], { radius, color: '#0f7a4d', fillOpacity: 0.08 }).addTo(map);
+        map.setView([lat, lng], 14);
+
+        fetch("{% url 'update_location' %}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+            body: JSON.stringify({ latitude: lat, longitude: lng })
+        });
+
+        loadSellers(lat, lng);
+    });
+}
+
+document.getElementById('update-btn').addEventListener('click', updateLocation);
+document.getElementById('radiusInput').addEventListener('change', () => { if (myMarker) updateLocation(); });
+document.getElementById('request-sabji').addEventListener('click', function(){
+    const veg = document.getElementById('vegInput').value || "Sabji Needed";
+    const formData = new FormData();
+    formData.append('vegetable', veg);
+    fetch("{% url 'request_sabji' %}", {
+        method: 'POST',
+        headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+        body: formData
+    }).then(res => res.json()).then(data => alert(data.message));
 });
 
 loadSellers();

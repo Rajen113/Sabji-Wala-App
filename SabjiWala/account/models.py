@@ -49,6 +49,7 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
 
 
     email_verified = models.BooleanField(default=False)
+    last_login_email_sent_at = models.DateTimeField(null=True, blank=True)
 
     objects = CustomUserManager()
 
@@ -65,3 +66,17 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return f"{self.full_name} ({self.user_type})"
+
+
+class UserNotification(models.Model):
+    user = models.ForeignKey('CustomUser', on_delete=models.CASCADE, related_name='user_notifications')
+    title = models.CharField(max_length=120)
+    message = models.TextField()
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.user.email} - {self.title}"

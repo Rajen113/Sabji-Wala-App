@@ -1,54 +1,39 @@
 {% extends 'account/base.html' %}
-
 {% block title %}Update Location{% endblock %}
 
 {% block content %}
-<div class="container mt-4 text-center">
-    <h2>Updating Your Location...</h2>
-    <p class="text-muted">Please allow location access in your browser.</p>
-    <p id="status" class="mt-3 fw-bold"></p>
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="glass-card p-3 p-md-4 text-center">
+            <h3 class="mb-2">Updating Location</h3>
+            <p class="text-muted">Please allow location access in your browser.</p>
+            <p id="status" class="fw-semibold mb-0"></p>
+        </div>
+    </div>
 </div>
 
 <script>
-    document.addEventListener("DOMContentLoaded", () => {
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(successCallback, errorCallback);
-            document.getElementById("status").innerText = "📍 Fetching your location...";
-        } else {
-            document.getElementById("status").innerText = "❌ Geolocation not supported.";
-        }
-    });
+document.addEventListener('DOMContentLoaded', () => {
+    const status = document.getElementById('status');
+    if (!navigator.geolocation) {
+        status.innerText = 'Geolocation not supported.';
+        return;
+    }
 
-    function successCallback(position) {
-        var lat = position.coords.latitude;
-        var lon = position.coords.longitude;
-
+    status.innerText = 'Fetching your location...';
+    navigator.geolocation.getCurrentPosition(position => {
         fetch("{% url 'update_location' %}", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded",
-                "X-CSRFToken": "{{ csrf_token }}"
-            },
-            body: `latitude=${lat}&longitude=${lon}`
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+            body: JSON.stringify({ latitude: position.coords.latitude, longitude: position.coords.longitude })
         })
-        .then(response => response.json())
+        .then(res => res.json())
         .then(data => {
-            if (data.status === "success") {
-                document.getElementById("status").innerText = "✅ Location updated!";
-                setTimeout(() => {
-                    window.location.href = "{% url 'nearby_sellers_map' %}";
-                }, 1500);
-            } else {
-                document.getElementById("status").innerText = "❌ Failed to update location.";
-            }
+            status.innerText = data.status === 'success' ? 'Location updated.' : 'Failed to update location.';
+            if (data.status === 'success') setTimeout(() => { window.location.href = "{% url 'nearby_sellers_map' %}"; }, 900);
         })
-        .catch(error => {
-            document.getElementById("status").innerText = "⚠️ Error updating location.";
-        });
-    }
-
-    function errorCallback(error) {
-        document.getElementById("status").innerText = "⚠️ Error: " + error.message;
-    }
+        .catch(() => { status.innerText = 'Error updating location.'; });
+    }, err => { status.innerText = err.message; });
+});
 </script>
 {% endblock %}

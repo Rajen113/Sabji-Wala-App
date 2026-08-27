@@ -1,52 +1,70 @@
 {% extends "account/base.html" %}
 {% block title %}Login{% endblock %}
 
+{% block extra_css %}
+<style>
+.auth-wrap {
+    max-width: 980px;
+    margin-inline: auto;
+}
+.auth-panel {
+    border-radius: 22px;
+    padding: clamp(1.2rem, 2vw, 2rem);
+}
+.auth-side {
+    background: linear-gradient(145deg, #10392a, #0f7a4d);
+    color: #fff;
+}
+.auth-form { background: rgba(255, 255, 255, 0.93); }
+@media (max-width: 991px) { .auth-side { min-height: 220px; } }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="card shadow-lg mx-auto" style="max-width: 400px;">
-    <div class="card-body p-4">
-        <h4 class="mb-3 text-center text-success">Login</h4>
-
-        <form method="post" novalidate>
-            {% csrf_token %}
-
-            <!-- Non-field errors -->
-            {% if form.non_field_errors %}
-                <div class="alert alert-danger py-2 px-3 small">
-                    {% for error in form.non_field_errors %}
-                        <p class="mb-0">{{ error }}</p>
-                    {% endfor %}
+<div class="auth-wrap">
+    <div class="row g-3 g-lg-4 align-items-stretch">
+        <div class="col-12 col-lg-5">
+            <div class="auth-panel auth-side h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <span class="badge bg-light text-dark mb-3">Welcome Back</span>
+                    <h2 class="mb-3">Login to your SabjiWala account</h2>
+                    <p class="mb-0">Track orders, manage products, and discover nearby buyers and sellers with one dashboard.</p>
                 </div>
-            {% endif %}
+                <small class="mt-3 opacity-75">Fast access for both customers and sellers.</small>
+            </div>
+        </div>
 
-            <!-- Fields -->
-            {% for field in form %}
-                <div class="mb-2">
-                    <label class="form-label small mb-1">{{ field.label }}</label>
-                    {{ field }}
+        <div class="col-12 col-lg-7">
+            <div class="auth-panel auth-form h-100">
+                <h4 class="mb-3">Sign In</h4>
+                <form method="post" novalidate>
+                    {% csrf_token %}
 
-                    <script>
-                        document.addEventListener("DOMContentLoaded", function() {
-                            let input = document.getElementById("id_{{ field.name }}");
-                            if (input) {
-                                input.classList.add("form-control", "form-control-sm");
-                            }
-                        });
-                    </script>
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 px-3 small">
+                        {% for error in form.non_field_errors %}<p class="mb-0">{{ error }}</p>{% endfor %}
+                    </div>
+                    {% endif %}
 
-                    {% for error in field.errors %}
-                        <div class="text-danger small">{{ error }}</div>
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label">{{ field.label }}</label>
+                        {{ field }}
+                        {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
                     {% endfor %}
+
+                    <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">Login</button>
+                </form>
+
+                <div class="mt-3 small text-muted">
+                    New here?
+                    <a href="{% url 'register_customer' %}" class="text-decoration-none">Customer Sign Up</a>
+                    or
+                    <a href="{% url 'register_seller' %}" class="text-decoration-none">Seller Sign Up</a>
                 </div>
-            {% endfor %}
-
-            <button type="submit" class="btn btn-success btn-sm w-100 mt-2">Login</button>
-        </form>
-
-        <p class="mt-2 text-center small">
-            Don't have an account? <br>
-            <a href="{% url 'register_customer' %}" class="text-decoration-none">Customer Sign Up</a> | 
-            <a href="{% url 'register_seller' %}" class="text-decoration-none">Seller Sign Up</a>
-        </p>
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}

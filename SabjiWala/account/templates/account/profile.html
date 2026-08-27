@@ -1,48 +1,33 @@
 {% extends "account/base.html" %}
-
 {% block title %}Profile{% endblock %}
 
 {% block content %}
-<div class="container">
-    <h2>My Profile</h2>
-
-    <table class="table table-bordered mt-3">
-        <tr>
-            <th>Full Name</th>
-            <td>{{ user.full_name }}</td>
-        </tr>
-        <tr>
-            <th>Email</th>
-            <td>{{ user.email }}</td>
-        </tr>
-        <tr>
-            <th>Phone</th>
-            <td>{{ user.phone }}</td>
-        </tr>
-        <tr>
-            <th>User Type</th>
-            <td>{{ user.user_type|capfirst }}</td>
-        </tr>
-        {% if user.user_type == 'customer' %}
-        <tr>
-            <th>Age</th>
-            <td>{{ user.age }}</td>
-        </tr>
-        {% elif user.user_type == 'seller' %}
-        <tr>
-            <th>Profile Photo</th>
-            <td>
-                {% if user.profile_photo %}
-                    <img src="{{ user.profile_photo.url }}" alt="Profile Photo" width="100">
-                {% else %}
-                    No photo uploaded
-                {% endif %}
-            </td>
-        </tr>
-        {% endif %}
-    </table>
-
-    <!-- Edit Profile Button -->
-    <a href="{% url 'edit_profile' %}" class="btn btn-primary mt-3">Edit Profile</a>
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-10">
+        <div class="glass-card p-3 p-md-4 p-lg-5">
+            <div class="row g-4 align-items-center">
+                <div class="col-12 col-md-4 text-center">
+                    {% if user.user_type == 'seller' and user.profile_photo %}
+                    <img src="{{ user.profile_photo.url }}" alt="Profile Photo" class="rounded-circle shadow" style="width: 150px; height: 150px; object-fit: cover;">
+                    {% else %}
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center bg-light border" style="width: 150px; height: 150px; font-size: 2rem;">👤</div>
+                    {% endif %}
+                </div>
+                <div class="col-12 col-md-8">
+                    <h2 class="mb-3">My Profile</h2>
+                    <div class="table-responsive">
+                        <table class="table mb-0">
+                            <tr><th class="text-muted">Full Name</th><td>{{ user.full_name }}</td></tr>
+                            <tr><th class="text-muted">Email</th><td>{{ user.email }}</td></tr>
+                            <tr><th class="text-muted">Phone</th><td>{{ user.phone }}</td></tr>
+                            <tr><th class="text-muted">User Type</th><td>{{ user.user_type|capfirst }}</td></tr>
+                            {% if user.user_type == 'customer' %}<tr><th class="text-muted">Age</th><td>{{ user.age }}</td></tr>{% endif %}
+                        </table>
+                    </div>
+                    <a href="{% url 'edit_profile' %}" class="btn btn-success mt-3">Edit Profile</a>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}

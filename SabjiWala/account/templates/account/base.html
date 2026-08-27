@@ -1,144 +1,504 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}SabjiWala{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
-        /* Navbar custom color */
+        :root {
+            --bg-1: #f6fbf6;
+            --bg-2: #eef6ff;
+            --ink: #13231d;
+            --muted: #54635d;
+            --brand: #0f7a4d;
+            --brand-deep: #0a5d3a;
+            --accent: #f4b63f;
+            --surface: rgba(255, 255, 255, 0.86);
+            --line: rgba(19, 35, 29, 0.12);
+            --shadow: 0 18px 40px rgba(18, 70, 44, 0.12);
+            --radius: 18px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: "Manrope", sans-serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at 8% 10%, #ddf8e2 0%, transparent 28%),
+                radial-gradient(circle at 92% 18%, #dceeff 0%, transparent 26%),
+                linear-gradient(150deg, var(--bg-1), var(--bg-2));
+            min-height: 100vh;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-family: "Fraunces", serif;
+            letter-spacing: 0.2px;
+        }
+
         .navbar-custom {
-            background-color: #122917 !important;
-            /* Dark green */
+            background: rgba(7, 25, 18, 0.82);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
         }
 
-        /* Hover effect */
-        .navbar-nav .nav-link:hover {
-            color: #ffc107 !important;
+        .navbar-brand {
+            font-family: "Fraunces", serif;
+            letter-spacing: 0.4px;
+            font-size: 1.35rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
         }
 
-        /* Active link */
-        .navbar-nav .nav-link.active {
+        .brand-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: linear-gradient(140deg, #f6d365, #fda085);
+            box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.12);
+        }
+
+        .navbar-nav .nav-link {
+            color: rgba(255, 255, 255, 0.84);
+            border-radius: 999px;
+            padding: 0.46rem 0.85rem;
+            margin-left: 0.2rem;
+            transition: all 0.24s ease;
             font-weight: 600;
-            border-bottom: 2px solid #ffc107;
-            color: #fff !important;
+            font-size: 0.95rem;
         }
 
-        /* Profile image */
+        .navbar-nav .nav-link:hover,
+        .navbar-nav .nav-link.active {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        .navbar-toggler {
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 12px;
+            padding: 0.35rem 0.55rem;
+        }
+
+        .navbar-toggler:focus {
+            box-shadow: 0 0 0 0.18rem rgba(255, 255, 255, 0.2);
+        }
+
         .profile-img {
-            border: 2px solid #fff;
-            padding: 1px;
+            border: 2px solid rgba(255, 255, 255, 0.45);
+            object-fit: cover;
+        }
+
+        .dropdown-menu {
+            border-radius: 14px;
+            border: 1px solid rgba(19, 35, 29, 0.12);
+            box-shadow: 0 18px 28px rgba(8, 24, 18, 0.18);
+            overflow: hidden;
+        }
+
+        .dropdown-item {
+            font-weight: 600;
+            font-size: 0.92rem;
+        }
+
+        .page-shell {
+            padding-top: 2.4rem;
+            padding-bottom: 3.2rem;
+        }
+
+        .card,
+        .glass-card {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(15, 122, 77, 0.28);
+            box-shadow: 0 22px 48px rgba(18, 70, 44, 0.16);
+        }
+
+        .btn-primary,
+        .btn-success {
+            background: linear-gradient(135deg, var(--brand), var(--brand-deep));
+            border: none;
+        }
+
+        .btn-primary:hover,
+        .btn-success:hover {
+            filter: brightness(1.06);
+            transform: translateY(-1px);
+        }
+
+        .btn-outline-success,
+        .btn-outline-primary {
+            border-width: 2px;
+        }
+
+        .badge-soft {
+            background: #e7f8ef;
+            color: #0b6f43;
+            border-radius: 999px;
+            padding: 0.35rem 0.7rem;
+            font-weight: 700;
+            font-size: 0.74rem;
+            letter-spacing: 0.2px;
+        }
+
+        .form-control,
+        .form-select,
+        textarea,
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        input[type="number"],
+        input[type="file"],
+        input[type="tel"],
+        input[type="url"],
+        select {
+            border-radius: 12px;
+            border-color: rgba(19, 35, 29, 0.16);
+            padding: 0.66rem 0.8rem;
+            width: 100%;
+            background: #fff;
+        }
+
+        .form-control:focus,
+        .form-select:focus,
+        textarea:focus {
+            box-shadow: 0 0 0 0.2rem rgba(15, 122, 77, 0.14);
+            border-color: rgba(15, 122, 77, 0.45);
+        }
+
+        .site-footer {
+            margin-top: auto;
+            background: #10261c;
+            color: #d2e5d9;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .reveal-up {
+            animation: revealUp 0.65s ease both;
+        }
+
+        .stagger > * {
+            animation: revealUp 0.55s ease both;
+        }
+
+        .stagger > *:nth-child(2) { animation-delay: 0.05s; }
+        .stagger > *:nth-child(3) { animation-delay: 0.1s; }
+        .stagger > *:nth-child(4) { animation-delay: 0.15s; }
+        .stagger > *:nth-child(5) { animation-delay: 0.2s; }
+
+        @keyframes revealUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 768px) {
+            .page-shell { padding-top: 1.4rem; padding-bottom: 2rem; }
+            .navbar-nav .nav-link { margin-left: 0; margin-top: 0.3rem; }
+            .navbar-nav {
+                margin-top: 0.65rem;
+                padding-top: 0.55rem;
+                border-top: 1px solid rgba(255, 255, 255, 0.16);
+            }
+            .navbar-custom .dropdown-menu {
+                margin-top: 0.5rem;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+                scroll-behavior: auto !important;
+            }
         }
     </style>
+    {% block extra_css %}{% endblock %}
 </head>
+<<<<<<< HEAD
+<body class="d-flex flex-column min-vh-100 {% block body_class %}{% endblock %}">
+    <nav class="navbar navbar-expand-lg navbar-custom navbar-dark sticky-top">
+=======
 
 <body class="d-flex flex-column min-vh-100">
 
     <!-- Navbar -->
     <!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-custom navbar-dark shadow-sm">
+>>>>>>> origin/master
         <div class="container">
-            <a class="navbar-brand fw-bold" href="{% url 'home' %}">SabjiWala</a>
-
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <a class="navbar-brand" href="{% url 'home' %}">
+                <span class="brand-dot"></span>
+                SabjiWala
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto align-items-lg-center">
-
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}"
-                            href="{% url 'home' %}">Home</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'about' %}active{% endif %}"
-                            href="{% url 'about' %}">About</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}"
-                            href="{% url 'contact' %}">Contact</a>
-                    </li>
+                    <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'home' %}">Home</a></li>
+                    <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'about' %}active{% endif %}" href="{% url 'about' %}">About</a></li>
+                    <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}" href="{% url 'contact' %}">Contact</a></li>
 
                     {% if user.is_authenticated %}
-
-                    <!-- Dynamic Map Link -->
                     <li class="nav-item">
                         {% if user.user_type == 'customer' %}
-                        <a class="nav-link {% if request.resolver_match.url_name == 'nearby_sellers_map' %}active{% endif %}"
-                            href="{% url 'nearby_sellers_map' %}">
-                            Customer Map
-                        </a>
+                        <a class="nav-link {% if request.resolver_match.url_name == 'nearby_sellers_map' %}active{% endif %}" href="{% url 'nearby_sellers_map' %}">Customer Map</a>
                         {% elif user.user_type == 'seller' %}
-                        <a class="nav-link {% if request.resolver_match.url_name == 'seller_dashboard_map' %}active{% endif %}"
-                            href="{% url 'seller_dashboard_map' %}">
-                            Seller Map
-                        </a>
+                        <a class="nav-link {% if request.resolver_match.url_name == 'seller_dashboard_map' %}active{% endif %}" href="{% url 'seller_dashboard_map' %}">Seller Map</a>
+                        {% else %}
+                        <a class="nav-link {% if request.resolver_match.url_name == 'nearby_sellers_map' %}active{% endif %}" href="{% url 'nearby_sellers_map' %}">Map</a>
                         {% endif %}
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'membership' %}active{% endif %}" href="{% url 'membership' %}">
+                            Membership
+                            {% if membership_active %}
+                                <span class="badge text-bg-success ms-1">Active</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary ms-1">Inactive</span>
+                            {% endif %}
+                        </a>
                     </li>
 
                     {% if user.user_type == 'customer' %}
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'seller_list' %}active{% endif %}"
-                            href="{% url 'seller_list' %}">Sellers</a>
-                    </li>
+                    <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'seller_list' %}active{% endif %}" href="{% url 'seller_list' %}">Sellers</a></li>
                     {% elif user.user_type == 'seller' %}
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'seller_sabji_list' %}active{% endif %}"
-                            href="{% url 'seller_sabji_list' %}">Manage Products</a>
-                    </li>
+                    <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'seller_sabji_list' %}active{% endif %}" href="{% url 'seller_sabji_list' %}">Products</a></li>
+                    {% elif user.user_type == 'admin' %}
+                    <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'seller_list' %}active{% endif %}" href="{% url 'seller_list' %}">Sellers</a></li>
+                    <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'seller_sabji_list' %}active{% endif %}" href="{% url 'seller_sabji_list' %}">Products</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}" target="_blank">Django Admin</a></li>
                     {% endif %}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'notifications' %}active{% endif %}" href="{% url 'notifications' %}">
+                            Notifications
+                            {% if unread_notifications_count > 0 %}
+                            <span class="badge text-bg-danger ms-1">{{ unread_notifications_count }}</span>
+                            {% endif %}
+                        </a>
+                    </li>
 
                     <!-- Profile Dropdown -->
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="profileDropdown"
-                            role="button" data-bs-toggle="dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="profileDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             {% if user.profile_photo %}
-                            <img src="{{ user.profile_photo.url }}" alt="Profile"
-                                class="rounded-circle me-2 profile-img" width="30" height="30">
+                            <img src="{{ user.profile_photo.url }}" alt="Profile" class="rounded-circle me-2 profile-img" width="30" height="30">
                             {% endif %}
                             {{ user.full_name }}
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><a class="dropdown-item" href="{% url 'profile' %}">Profile</a></li>
-                            <li>
-                                <hr class="dropdown-divider">
-                            </li>
+                            <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item text-danger" href="{% url 'logout' %}">Logout</a></li>
                         </ul>
                     </li>
 
                     {% else %}
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'login' %}active{% endif %}"
-                            href="{% url 'login' %}">Login</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'signup_choice' %}active{% endif %}"
-                            href="{% url 'signup_choice' %}">Sign Up</a>
-                    </li>
+                    <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'login' %}active{% endif %}" href="{% url 'login' %}">Login</a></li>
+                    <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'signup_choice' %}active{% endif %}" href="{% url 'signup_choice' %}">Sign Up</a></li>
                     {% endif %}
-
                 </ul>
             </div>
         </div>
     </nav>
 
+<<<<<<< HEAD
+    <main class="flex-grow-1 page-shell">
+        <div class="container reveal-up">
+            {% if messages %}
+            <div class="mb-3">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }} mb-2">{{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+=======
 
     <!-- Main Content -->
     <main class="flex-grow-1">
         <div class="container py-5">
+>>>>>>> origin/master
             {% block content %}{% endblock %}
         </div>
     </main>
 
-    <!-- Footer -->
-    <footer class="bg-dark text-white text-center py-3 mt-auto">
-        &copy; 2025 SabjiWala. All rights reserved.
+    <footer class="site-footer text-center py-3">
+        &copy; 2026 SabjiWala. Fresh from local sellers.
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-</body>
+    {% if user.is_authenticated %}
+    <div id="toast-stack" style="position:fixed;right:18px;bottom:18px;z-index:1055;display:flex;flex-direction:column;gap:12px;max-width:min(92vw,340px);"></div>
+    <div id="notify-panel" style="position:fixed;right:18px;bottom:18px;z-index:1060;background:#ffffff;border:1px solid rgba(15,122,77,0.2);border-radius:16px;box-shadow:0 18px 40px rgba(12,27,26,0.12);padding:14px 16px;min-width:240px;display:none;">
+        <div style="font-weight:700;color:#0f7a4d;margin-bottom:8px;">Notifications</div>
+        <label style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+            <input type="checkbox" id="toast-toggle" />
+            <span style="font-size:13px;color:#31403e;">In‑app toasts</span>
+        </label>
+        <label style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+            <input type="checkbox" id="system-toggle" />
+            <span style="font-size:13px;color:#31403e;">System popups</span>
+        </label>
+        <label style="display:flex;gap:8px;align-items:center;">
+            <input type="checkbox" id="sound-toggle" />
+            <span style="font-size:13px;color:#31403e;">Sound</span>
+        </label>
+        <div id="notify-status" style="font-size:12px;color:#6b7a76;margin-top:8px;">System permission: unknown</div>
+        <button id="notify-test" style="margin-top:10px;width:100%;border:none;border-radius:10px;padding:8px 10px;background:#0f7a4d;color:#ffffff;font-size:13px;">Send Test</button>
+    </div>
+    <button id="notify-gear" style="position:fixed;right:18px;bottom:18px;z-index:1061;background:#0f7a4d;color:#ffffff;border:none;border-radius:999px;padding:10px 12px;font-size:14px;box-shadow:0 12px 24px rgba(12,27,26,0.2);">Notify</button>
+    <script>
+    (function () {
+        const toastStack = document.getElementById("toast-stack");
+        const panel = document.getElementById("notify-panel");
+        const gear = document.getElementById("notify-gear");
+        const toastToggle = document.getElementById("toast-toggle");
+        const systemToggle = document.getElementById("system-toggle");
+        const soundToggle = document.getElementById("sound-toggle");
+        const statusEl = document.getElementById("notify-status");
+        const testBtn = document.getElementById("notify-test");
 
+<<<<<<< HEAD
+        const settings = {
+            toast: localStorage.getItem("notify_toast") !== "off",
+            system: localStorage.getItem("notify_system") === "on",
+            sound: localStorage.getItem("notify_sound") !== "off",
+        };
+        toastToggle.checked = settings.toast;
+        systemToggle.checked = settings.system;
+        soundToggle.checked = settings.sound;
+
+        function persist() {
+            localStorage.setItem("notify_toast", settings.toast ? "on" : "off");
+            localStorage.setItem("notify_system", settings.system ? "on" : "off");
+            localStorage.setItem("notify_sound", settings.sound ? "on" : "off");
+        }
+
+        function updateStatus() {
+            if (!("Notification" in window)) {
+                statusEl.textContent = "System permission: unsupported";
+                return;
+            }
+            statusEl.textContent = "System permission: " + Notification.permission;
+        }
+        updateStatus();
+
+        gear.addEventListener("click", () => {
+            panel.style.display = panel.style.display === "none" ? "block" : "none";
+            gear.style.display = "none";
+        });
+        panel.addEventListener("mouseleave", () => {
+            panel.style.display = "none";
+            gear.style.display = "block";
+        });
+
+        toastToggle.addEventListener("change", () => {
+            settings.toast = toastToggle.checked;
+            persist();
+        });
+        systemToggle.addEventListener("change", () => {
+            settings.system = systemToggle.checked;
+            persist();
+            if (settings.system && "Notification" in window && Notification.permission === "default") {
+                Notification.requestPermission().then(updateStatus);
+            }
+        });
+        soundToggle.addEventListener("change", () => {
+            settings.sound = soundToggle.checked;
+            persist();
+        });
+
+        const socketUrl = (window.location.protocol === "https:" ? "wss://" : "ws://") + window.location.host + "/ws/notifications/";
+        const socket = new WebSocket(socketUrl);
+        let audioUnlocked = false;
+
+        function unlockAudio() {
+            audioUnlocked = true;
+            document.removeEventListener("click", unlockAudio);
+            document.removeEventListener("keydown", unlockAudio);
+        }
+        document.addEventListener("click", unlockAudio);
+        document.addEventListener("keydown", unlockAudio);
+
+        function playPing() {
+            if (!audioUnlocked || !settings.sound) return;
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(660, ctx.currentTime);
+            gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.2);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.2);
+        }
+
+        function showToast(title, message) {
+            if (!toastStack || !settings.toast) return;
+            const toast = document.createElement("div");
+            toast.style.background = "#ffffff";
+            toast.style.border = "1px solid rgba(15, 122, 77, 0.25)";
+            toast.style.borderRadius = "14px";
+            toast.style.boxShadow = "0 18px 40px rgba(12, 27, 26, 0.12)";
+            toast.style.padding = "12px 14px";
+            toast.style.fontSize = "14px";
+            toast.innerHTML = `<div style="font-weight:700;color:#0f7a4d;margin-bottom:4px;">${title}</div><div style="color:#334140;">${message}</div>`;
+            toastStack.prepend(toast);
+            setTimeout(() => toast.remove(), 6500);
+        }
+
+        function systemNotify(title, message) {
+            if (!settings.system || !("Notification" in window)) return;
+            if (Notification.permission === "granted") {
+                new Notification(title, { body: message });
+                return;
+            }
+            if (Notification.permission === "default") {
+                Notification.requestPermission().then((perm) => {
+                    if (perm === "granted") {
+                        new Notification(title, { body: message });
+                    }
+                    updateStatus();
+                });
+            }
+        }
+
+        socket.onmessage = function (event) {
+            const data = JSON.parse(event.data || "{}");
+            const title = data.title || "Notification";
+            const message = data.message || "";
+            showToast(title, message);
+            systemNotify(title, message);
+            playPing();
+            window.dispatchEvent(new CustomEvent("sabji:notify", { detail: { title, message } }));
+        };
+
+        testBtn.addEventListener("click", () => {
+            showToast("Test Notification", "This is a test pop notification.");
+            systemNotify("Test Notification", "This is a test pop notification.");
+            playPing();
+        });
+    })();
+    </script>
+    {% endif %}
+</body>
 </html>
+=======
+</html>
+>>>>>>> origin/master

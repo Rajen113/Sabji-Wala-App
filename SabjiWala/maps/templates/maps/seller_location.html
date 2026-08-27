@@ -1,0 +1,31 @@
+{% extends "account/base.html" %}
+{% block title %}{{ seller.full_name }} - Location{% endblock %}
+
+{% block content %}
+<div class="glass-card p-3 p-md-4 mb-3">
+    <h3 class="mb-3">Seller Location</h3>
+    <div class="row g-2">
+        <div class="col-12 col-md-4"><strong>Name:</strong> {{ seller.full_name }}</div>
+        <div class="col-12 col-md-4"><strong>Email:</strong> {{ seller.email }}</div>
+        <div class="col-12 col-md-4"><strong>Phone:</strong> {{ seller.phone }}</div>
+    </div>
+    <p class="mt-2 mb-0"><strong>Distance:</strong> {% if distance %}{{ distance }} km{% else %}Not available{% endif %}</p>
+</div>
+
+<div class="glass-card p-2 p-md-3">
+    <div id="map" style="height: min(60vh, 420px); border-radius: 12px;"></div>
+</div>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+const map = L.map('map').setView([{{ seller.latitude }}, {{ seller.longitude }}], 15);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors' }).addTo(map);
+const sellerMarker = L.marker([{{ seller.latitude }}, {{ seller.longitude }}]).addTo(map).bindPopup('Seller: {{ seller.full_name }}').openPopup();
+{% if user.latitude and user.longitude %}
+const customerMarker = L.marker([{{ user.latitude }}, {{ user.longitude }}]).addTo(map).bindPopup('You (Customer)');
+const line = L.polyline([[{{ seller.latitude }}, {{ seller.longitude }}], [{{ user.latitude }}, {{ user.longitude }}]], {color: '#0f7a4d', dashArray: '6,8'}).addTo(map);
+map.fitBounds(line.getBounds(), { padding: [30, 30] });
+{% endif %}
+</script>
+{% endblock %}

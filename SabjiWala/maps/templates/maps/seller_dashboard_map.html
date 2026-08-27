@@ -2,12 +2,21 @@
 {% block title %}Seller Dashboard Map{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-10">
-        <div class="card shadow-sm p-4">
-            <h3 class="text-center mb-3">Seller Dashboard Map</h3>
-            <p class="text-center text-muted mb-4">Customers who requested sabji within 1 km</p>
-            <div id="map" style="height:75vh;width:100%;border-radius:10px;border:2px solid #ccc"></div>
+<div class="row g-3">
+    <div class="col-12 col-lg-4">
+        <div class="glass-card p-3 p-md-4">
+            <h3 class="mb-2">Seller Live Map</h3>
+            <p class="text-muted">Your location updates automatically. Filter customers by distance.</p>
+            <div class="mb-3">
+                <label for="radiusInput" class="form-label">Customer Radius (meters)</label>
+                <input type="number" id="radiusInput" class="form-control" value="1000" min="100" max="100000">
+            </div>
+            <button id="refresh-btn" class="btn btn-outline-success w-100">Refresh Customers</button>
+        </div>
+    </div>
+    <div class="col-12 col-lg-8">
+        <div class="glass-card p-2 p-md-3">
+            <div id="map" style="height: min(72vh, 640px); width: 100%; border-radius: 14px;"></div>
         </div>
     </div>
 </div>
@@ -26,46 +35,68 @@
 </style>
 
 <script>
-var map = L.map('map').setView([20.5937,78.9629],5);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+const map = L.map('map').setView([20.5937, 78.9629], 13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors' }).addTo(map);
 
-var sellerMarker=null;
-var customerMarkers=L.layerGroup().addTo(map);
-var icons={
-    seller: L.icon({iconUrl:'https://maps.gstatic.com/mapfiles/ms2/micons/blue-dot.png',iconSize:[32,32],iconAnchor:[16,32]}),
-    customer: L.icon({iconUrl:'https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png',iconSize:[32,32],iconAnchor:[16,32]})
-};
+let sellerMarker = null;
+let deliveryCircle = null;
+const customerLayer = L.layerGroup().addTo(map);
+let radius = Number(document.getElementById('radiusInput').value) || 1000;
+let lastSellerPos = null;
 
-if(navigator.geolocation){
-    navigator.geolocation.watchPosition(function(pos){
-        const lat=pos.coords.latitude;
-        const lng=pos.coords.longitude;
+const sellerIcon = L.icon({ iconUrl: 'https://maps.gstatic.com/mapfiles/ms2/micons/blue-dot.png', iconSize:[32,32], iconAnchor:[16,32] });
+const customerIcon = L.icon({ iconUrl: 'https://maps.gstatic.com/mapfiles/ms2/micons/red-dot.png', iconSize:[32,32], iconAnchor:[16,32] });
 
-        // Seller location
-        if(sellerMarker) map.removeLayer(sellerMarker);
-        sellerMarker=L.marker([lat,lng],{icon:icons.seller}).addTo(map).bindPopup("<b>You are here</b>").openPopup();
-        map.setView([lat,lng],13);
+function distance(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const toRad = x => x * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
-        // Update DB
-        fetch("{% url 'update_location' %}",{
-            method:"POST",
-            headers:{"Content-Type":"application/json","X-CSRFToken":"{{ csrf_token }}"},
-            body:JSON.stringify({latitude:lat,longitude:lng})
+function loadCustomers() {
+    if (!lastSellerPos) return;
+    radius = Number(document.getElementById('radiusInput').value) || 1000;
+    fetch("{% url 'nearby_customers' %}")
+    .then(res => res.json())
+    .then(data => {
+        customerLayer.clearLayers();
+        data.forEach(c => {
+            if (distance(lastSellerPos.lat, lastSellerPos.lng, c.lat, c.lng) > radius) return;
+            const req = c.requests && c.requests.length ? `<br><i>📝 ${c.requests.join(", ")}</i>` : "";
+            L.marker([c.lat, c.lng], {icon: customerIcon})
+              .bindPopup(`<div class="popup-content"><b>${c.name}</b><a href="tel:${c.phone}">${c.phone}</a>${req}</div>`)
+              .addTo(customerLayer);
+        });
+    });
+}
+
+if (navigator.geolocation) {
+    navigator.geolocation.watchPosition(pos => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        lastSellerPos = { lat, lng };
+
+        if (sellerMarker) map.removeLayer(sellerMarker);
+        if (deliveryCircle) map.removeLayer(deliveryCircle);
+
+        sellerMarker = L.marker([lat, lng], {icon: sellerIcon}).addTo(map).bindPopup('You are here').openPopup();
+        deliveryCircle = L.circle([lat, lng], { radius: radius, color: '#2563eb', fillOpacity: 0.1 }).addTo(map);
+        map.setView([lat, lng], 14);
+
+        fetch("{% url 'update_location' %}", {
+            method:'POST',
+            headers:{ 'Content-Type':'application/json', 'X-CSRFToken':'{{ csrf_token }}' },
+            body: JSON.stringify({ latitude: lat, longitude: lng })
         });
 
-        // Fetch customers
-        fetch("{% url 'nearby_customers' %}")
-        .then(res=>res.json())
-        .then(data=>{
-            customerMarkers.clearLayers();
-            data.forEach(c=>{
-                let req = c.requests.length ? `<i>📝 ${c.requests.join(", ")}</i>` : "";
-                let popup = `<div class="popup-content"><b>${c.name}</b>${req}</div>`;
-                L.marker([c.lat,c.lng], {icon:icons.customer}).bindPopup(popup).addTo(customerMarkers);
-            });
-        });
+        loadCustomers();
+    });
+}
 
-    }, function(err){console.error(err);},{enableHighAccuracy:true,maximumAge:10000,timeout:5000});
-} else { alert("Geolocation not supported!"); }
+document.getElementById('refresh-btn').addEventListener('click', loadCustomers);
+document.getElementById('radiusInput').addEventListener('change', loadCustomers);
 </script>
 {% endblock %}

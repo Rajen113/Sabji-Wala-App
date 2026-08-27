@@ -1,19 +1,20 @@
 {% extends 'account/base.html' %}
+{% block title %}Seller Products{% endblock %}
 
 {% block content %}
-<h2>{{ seller.full_name }}'s Sabji List</h2>
-<table class="table table-bordered">
-    <tr>
-        <th>Name</th><th>Price</th><th>Quantity</th>
-    </tr>
-    {% for sabji in sabjis %}
-    <tr>
-        <td>{{ sabji.sabji_name }}</td>
-        <td>{{ sabji.formatted_price }}</td>
-        <td>{{ sabji.quantity }}</td>
-    </tr>
-    {% empty %}
-    <tr><td colspan="3">No sabji available.</td></tr>
-    {% endfor %}
-</table>
+<h2 class="mb-3">{{ seller.full_name }}'s Product List</h2>
+<div class="glass-card p-3 p-md-4">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Name</th><th>Price</th><th>Quantity</th></tr></thead>
+            <tbody>
+                {% for sabji in sabjis %}
+                <tr><td>{{ sabji.sabji_name }}</td><td>{{ sabji.formatted_price }}</td><td>{{ sabji.quantity }}</td></tr>
+                {% empty %}
+                <tr><td colspan="3" class="text-muted">No sabji available.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
 {% endblock %}

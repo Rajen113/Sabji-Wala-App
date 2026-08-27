@@ -1,9 +1,17 @@
 {% extends 'account/base.html' %}
+{% block title %}Update Product{% endblock %}
+
 {% block content %}
-  <h2>Update Sabji</h2>
-  <form method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Update</button>
-  </form>
+<div class="row justify-content-center">
+    <div class="col-12 col-md-10 col-lg-7">
+        <div class="glass-card p-3 p-md-4">
+            <h3 class="mb-3">Update Product</h3>
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit" class="btn btn-success">Update Product</button>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}

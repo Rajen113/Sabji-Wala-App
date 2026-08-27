@@ -1,0 +1,20 @@
+{% extends 'account/base.html' %}
+{% block title %}Payment Cancelled{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8 col-xl-6">
+        <div class="glass-card p-3 p-md-4 text-center">
+            <h2 class="text-warning mb-3">Payment Cancelled</h2>
+            {% if error %}
+            <div class="alert alert-danger text-start"><strong>Error:</strong> {{ error }}</div>
+            {% endif %}
+            <p class="text-muted">No charges were made. You can retry payment anytime.</p>
+            <div class="d-grid d-sm-flex gap-2 justify-content-center">
+                <a href="{% url 'payment_page' %}" class="btn btn-success">Try Again</a>
+                <a href="{% url 'customer_dashboard' %}" class="btn btn-outline-secondary">Back to Dashboard</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

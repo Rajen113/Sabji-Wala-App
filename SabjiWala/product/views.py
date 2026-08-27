@@ -11,28 +11,25 @@ from account.models import CustomUser
 
 @login_required
 def seller_list(request):
-    """Customer: List all verified sellers"""
-    if request.user.user_type != 'customer':
-        messages.error(request, "Only customers can view sellers.")
+    """Customer & Admin: List all verified sellers"""
+    if request.user.user_type not in ['customer', 'admin']:
+        messages.error(request, "Only customers and admins can view sellers.")
         return redirect('home')
 
     sellers = CustomUser.objects.filter(user_type='seller', is_verified=True)
-    print(sellers)
     return render(request, 'product/seller_list.html', {'sellers': sellers})
 
 @login_required
 def seller_products_for_customer(request, seller_id):
-    """Customer: List products of a particular seller"""
-    print('done1')
-    print(request.user.user_type)
-    if request.user.user_type != 'customer':
-        messages.error(request, "Only customers can view this page.")
+    """Customer & Admin: List products of a particular seller"""
+    if request.user.user_type not in ['customer', 'admin']:
+        messages.error(request, "Only customers and admins can view this page.")
         return redirect('home')
 
     seller = get_object_or_404(CustomUser, id=seller_id, user_type='seller', is_verified=True)
     products = Sabji.objects.filter(user=seller)
-    print(products)
     return render(request, 'product/seller_products_customer.html', {'products': products, 'seller': seller})
+
 
 # ------------------------------
 # Seller Views
@@ -40,9 +37,9 @@ def seller_products_for_customer(request, seller_id):
 
 @login_required
 def add_sabji(request):
-    """Seller: Add a new product"""
-    if request.user.user_type != 'seller':
-        messages.error(request, "Only sellers can add products.")
+    """Seller & Admin: Add a new product"""
+    if request.user.user_type not in ['seller', 'admin']:
+        messages.error(request, "Only sellers and admins can add products.")
         return redirect('home')
 
     if request.method == 'POST':
@@ -60,8 +57,11 @@ def add_sabji(request):
 
 @login_required
 def update_sabji(request, pk):
-    """Seller: Update existing product"""
-    sabji = get_object_or_404(Sabji, pk=pk, user=request.user)
+    """Seller & Admin: Update existing product"""
+    if request.user.user_type == 'admin':
+        sabji = get_object_or_404(Sabji, pk=pk)
+    else:
+        sabji = get_object_or_404(Sabji, pk=pk, user=request.user)
 
     if request.method == 'POST':
         form = SabjiForm(request.POST, request.FILES, instance=sabji)
@@ -76,18 +76,25 @@ def update_sabji(request, pk):
 
 @login_required
 def delete_sabji(request, pk):
-    """Seller: Delete a product"""
-    sabji = get_object_or_404(Sabji, pk=pk, user=request.user)
+    """Seller & Admin: Delete a product"""
+    if request.user.user_type == 'admin':
+        sabji = get_object_or_404(Sabji, pk=pk)
+    else:
+        sabji = get_object_or_404(Sabji, pk=pk, user=request.user)
     sabji.delete()
     messages.success(request, "Product deleted successfully!")
     return redirect('seller_sabji_list')
 
 @login_required
 def seller_sabji_list(request):
-    """Seller: List all their own products"""
-    if request.user.user_type != 'seller':
-        messages.error(request, "Only sellers can view this page.")
+    """Seller & Admin: List products"""
+    if request.user.user_type not in ['seller', 'admin']:
+        messages.error(request, "Only sellers and admins can view this page.")
         return redirect('home')
 
-    products = Sabji.objects.filter(user=request.user)
+    if request.user.user_type == 'admin':
+        products = Sabji.objects.all()
+    else:
+        products = Sabji.objects.filter(user=request.user)
     return render(request, 'product/seller_sabji_list.html', {'products': products})
+

@@ -1,48 +1,36 @@
 {% extends 'account/base.html' %}
+{% block title %}Add Product{% endblock %}
 
 {% block content %}
-<div class="container mt-5">
-    <div class="card shadow p-4">
-        <h2 class="mb-4 text-center">Add Sabji</h2>
-
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-                    {{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+<div class="row justify-content-center">
+    <div class="col-12 col-md-10 col-lg-7">
+        <div class="glass-card p-3 p-md-4">
+            <h3 class="mb-3">Add Product</h3>
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Sabji Name</label>
+                    {{ form.sabji_name }}
+                    <div class="text-danger small">{{ form.sabji_name.errors }}</div>
                 </div>
-            {% endfor %}
-        {% endif %}
-
-        <form method="post" enctype="multipart/form-data">
-            {% csrf_token %}
-
-            <div class="mb-3">
-                <label class="form-label">Sabji Name</label>
-                {{ form.sabji_name }}
-                <div class="text-danger">{{ form.sabji_name.errors }}</div>
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label">Price</label>
-                {{ form.price }}
-                <div class="text-danger">{{ form.price.errors }}</div>
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label">Quantity</label>
-                {{ form.quantity }}
-                <div class="text-danger">{{ form.quantity.errors }}</div>
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label">Product Image</label>
-                {{ form.product_img }}
-                <div class="text-danger">{{ form.product_img.errors }}</div>
-            </div>
-
-            <button type="submit" class="btn btn-success w-100">Add Sabji</button>
-        </form>
+                <div class="mb-3">
+                    <label class="form-label">Price</label>
+                    {{ form.price }}
+                    <div class="text-danger small">{{ form.price.errors }}</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Quantity</label>
+                    {{ form.quantity }}
+                    <div class="text-danger small">{{ form.quantity.errors }}</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Product Image</label>
+                    {{ form.product_img }}
+                    <div class="text-danger small">{{ form.product_img.errors }}</div>
+                </div>
+                <button type="submit" class="btn btn-success w-100">Save Product</button>
+            </form>
+        </div>
     </div>
 </div>
-{% endblock content %}
+{% endblock %}

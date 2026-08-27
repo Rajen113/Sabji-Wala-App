@@ -1,31 +1,26 @@
 {% extends 'account/base.html' %}
-
-{% block title %}Sellers - SabjiWala{% endblock %}
+{% block title %}Sellers{% endblock %}
 
 {% block content %}
-<h2>Available Sellers</h2>
-
-<div class="row">
+<h2 class="mb-3">Available Sellers</h2>
+<div class="row g-3 g-md-4 stagger">
     {% for seller in sellers %}
-    <div class="col-md-4 mb-3">
-        <div class="card">
+    <div class="col-12 col-sm-6 col-lg-4">
+        <div class="glass-card p-3 h-100">
             {% if seller.profile_photo %}
-                <img src="{{ seller.profile_photo.url }}" class="card-img-top" alt="{{ seller.full_name }}">
+            <img src="{{ seller.profile_photo.url }}" class="img-fluid rounded mb-3" alt="{{ seller.full_name }}" style="height:190px; width:100%; object-fit:cover;">
             {% else %}
-                <img src="https://via.placeholder.com/300x200?text=No+Image" class="card-img-top" alt="No Image">
+            <div class="rounded mb-3 bg-light d-flex align-items-center justify-content-center" style="height:190px;">No Image</div>
             {% endif %}
-            <div class="card-body">
-                <h5 class="card-title">{{ seller.full_name }}</h5>
-                <p class="card-text">Email: {{ seller.email }}</p>
-                <p class="card-text">Phone: {{ seller.phone }}</p>
-                <!-- Correct URL for customer to view this seller's products -->
-                <a href="{% url 'seller_products' seller.id %}" class="btn btn-primary">View Products</a>
-
-            </div>
+            <h5 class="mb-1">{{ seller.full_name }}</h5>
+            <span class="badge-soft mb-2 d-inline-block">Verified Seller</span>
+            <p class="small text-muted mb-1">{{ seller.email }}</p>
+            <p class="small text-muted">{{ seller.phone }}</p>
+            <a href="{% url 'seller_products' seller.id %}" class="btn btn-success w-100">View Products</a>
         </div>
     </div>
     {% empty %}
-    <p>No sellers available at the moment.</p>
+    <p class="text-muted">No sellers available at the moment.</p>
     {% endfor %}
 </div>
 {% endblock %}
