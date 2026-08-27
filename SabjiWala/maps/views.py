@@ -143,10 +143,10 @@ def nearby_customers(request):
             status=400
         )
 
-    # Verify user is a seller
-    if seller.user_type != 'seller':
+    # Verify user is a seller or admin
+    if seller.user_type not in ['seller', 'admin']:
         return JsonResponse(
-            {"status": "error", "message": "Only sellers can access this endpoint"},
+            {"status": "error", "message": "Only sellers and admins can access this endpoint"},
             status=403
         )
 

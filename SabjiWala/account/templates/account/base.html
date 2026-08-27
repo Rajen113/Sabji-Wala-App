@@ -260,6 +260,10 @@
                     <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'seller_list' %}active{% endif %}" href="{% url 'seller_list' %}">Sellers</a></li>
                     {% elif user.user_type == 'seller' %}
                     <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'seller_sabji_list' %}active{% endif %}" href="{% url 'seller_sabji_list' %}">Products</a></li>
+                    {% elif user.user_type == 'admin' %}
+                    <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'seller_list' %}active{% endif %}" href="{% url 'seller_list' %}">Sellers</a></li>
+                    <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'seller_sabji_list' %}active{% endif %}" href="{% url 'seller_sabji_list' %}">Products</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}" target="_blank">Django Admin</a></li>
                     {% endif %}
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'notifications' %}active{% endif %}" href="{% url 'notifications' %}">
