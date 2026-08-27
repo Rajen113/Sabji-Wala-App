@@ -1,37 +1,32 @@
 """
 Views for the maps app - Location-based services for SabjiWala
 """
+import json
 from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
-from account.models import CustomUser
-import json
-from .utils import haversine, calculate_nearby_users
+from django.views.decorators.csrf import csrf_exempt
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from account.models import CustomUser
-
-# Import haversine from maps.utils
-from .utils import haversine  
+from .models import SabjiRequest
+from .utils import haversine, calculate_nearby_users
 
 
 @login_required
 def update_location(request):
     """
     Update user's current location.
-
-    POST data should contain:
-    {
-        "latitude": float,
-        "longitude": float
-    }
+    Accepts JSON body or POST form data.
     """
     if request.method == "POST":
         try:
-            data = json.loads(request.body)
-            latitude = float(data.get("latitude"))
-            longitude = float(data.get("longitude"))
+            if request.content_type == "application/json" or request.body.startswith(b"{"):
+                data = json.loads(request.body)
+                latitude = float(data.get("latitude"))
+                longitude = float(data.get("longitude"))
+            else:
+                latitude = float(request.POST.get("latitude"))
+                longitude = float(request.POST.get("longitude"))
 
             # Validate coordinates
             if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
@@ -40,7 +35,6 @@ def update_location(request):
                     status=400
                 )
 
-            # Update user location
             user = request.user
             user.latitude = latitude
             user.longitude = longitude
@@ -51,12 +45,12 @@ def update_location(request):
                 "message": "Location updated successfully"
             })
 
-        except (ValueError, json.JSONDecodeError) as e:
+        except (ValueError, TypeError, json.JSONDecodeError):
             return JsonResponse(
                 {"status": "error", "message": "Invalid data format"},
                 status=400
             )
-        except Exception as e:
+        except Exception:
             return JsonResponse(
                 {"status": "error", "message": "Server error"},
                 status=500
@@ -68,17 +62,23 @@ def update_location(request):
     )
 
 
+@login_required
+@csrf_exempt
+def request_sabji(request):
+    if request.method == "POST":
+        veg = request.POST.get("vegetable", "Sabji Needed")
+        SabjiRequest.objects.create(customer=request.user, vegetable=veg)
+        return JsonResponse({"status": "success", "message": "Sabji request sent"})
+    return JsonResponse({"status": "error", "message": "Invalid request"}, status=400)
+
 
 @login_required
 def all_sellers(request):
     """
-    Get all nearby sellers within 1km radius.
-    Returns JSON response with seller details and distance.
+    Get all verified sellers. Returns JSON response with seller details and distance.
     """
     user = request.user
-
     try:
-        # Get all verified sellers with location data
         sellers = CustomUser.objects.filter(
             user_type="seller",
             is_verified=True,
@@ -86,14 +86,12 @@ def all_sellers(request):
             longitude__isnull=False
         )
 
-        # If user has a location, include distance. Otherwise just return sellers.
         if user.latitude is not None and user.longitude is not None:
-            # Use a large radius so the client can handle filtering.
             sellers_data = calculate_nearby_users(
                 user.latitude,
                 user.longitude,
                 sellers,
-                max_distance=10000.0,  # 10,000 km
+                max_distance=10000.0,
                 unit='km'
             )
             return JsonResponse(sellers_data, safe=False)
@@ -113,7 +111,7 @@ def all_sellers(request):
 
         return JsonResponse(sellers_data, safe=False)
 
-    except Exception as e:
+    except Exception:
         return JsonResponse(
             {"status": "error", "message": "Server error"},
             status=500
@@ -131,19 +129,16 @@ def nearby_sellers_map(request):
 @login_required
 def nearby_customers(request):
     """
-    Get all nearby customers within 1km radius (for sellers).
-    Returns JSON response with customer details and distance.
+    Get all nearby customers for sellers / admins.
     """
     seller = request.user
 
-    # Check if seller has location set
     if seller.latitude is None or seller.longitude is None:
         return JsonResponse(
             {"status": "error", "message": "Seller location not set"},
             status=400
         )
 
-    # Verify user is a seller or admin
     if seller.user_type not in ['seller', 'admin']:
         return JsonResponse(
             {"status": "error", "message": "Only sellers and admins can access this endpoint"},
@@ -151,26 +146,23 @@ def nearby_customers(request):
         )
 
     try:
-        # Get all customers with location data
         customers = CustomUser.objects.filter(
             user_type="customer",
             latitude__isnull=False,
             longitude__isnull=False
         )
 
-        # Calculate customers with distance using a large radius so
-        # the client can handle visibility as needed.
         nearby_customers = calculate_nearby_users(
             seller.latitude,
             seller.longitude,
             customers,
-            max_distance=10000.0,  # 10,000 km
+            max_distance=10000.0,
             unit='km'
         )
 
         return JsonResponse(nearby_customers, safe=False)
 
-    except Exception as e:
+    except Exception:
         return JsonResponse(
             {"status": "error", "message": "Server error"},
             status=500
@@ -184,6 +176,7 @@ def seller_dashboard_map(request):
     """
     return render(request, "maps/seller_dashboard_map.html")
 
+
 @login_required
 def seller_location(request, seller_id):
     """
@@ -192,13 +185,11 @@ def seller_location(request, seller_id):
     seller = get_object_or_404(CustomUser, id=seller_id, user_type='seller')
     customer = request.user
 
-    # Check if seller has location
     if seller.latitude is None or seller.longitude is None:
         messages.error(request, "Seller location is not available.")
         return redirect('home')
 
     distance = None
-    # Check if customer has location
     if customer.latitude is not None and customer.longitude is not None:
         distance = haversine(
             customer.latitude, customer.longitude,

@@ -226,8 +226,17 @@
     </style>
     {% block extra_css %}{% endblock %}
 </head>
+<<<<<<< HEAD
 <body class="d-flex flex-column min-vh-100 {% block body_class %}{% endblock %}">
     <nav class="navbar navbar-expand-lg navbar-custom navbar-dark sticky-top">
+=======
+
+<body class="d-flex flex-column min-vh-100">
+
+    <!-- Navbar -->
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-custom navbar-dark shadow-sm">
+>>>>>>> origin/master
         <div class="container">
             <a class="navbar-brand" href="{% url 'home' %}">
                 <span class="brand-dot"></span>
@@ -244,7 +253,15 @@
                     <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}" href="{% url 'contact' %}">Contact</a></li>
 
                     {% if user.is_authenticated %}
-                    <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'nearby_sellers_map' %}active{% endif %}" href="{% url 'nearby_sellers_map' %}">Map</a></li>
+                    <li class="nav-item">
+                        {% if user.user_type == 'customer' %}
+                        <a class="nav-link {% if request.resolver_match.url_name == 'nearby_sellers_map' %}active{% endif %}" href="{% url 'nearby_sellers_map' %}">Customer Map</a>
+                        {% elif user.user_type == 'seller' %}
+                        <a class="nav-link {% if request.resolver_match.url_name == 'seller_dashboard_map' %}active{% endif %}" href="{% url 'seller_dashboard_map' %}">Seller Map</a>
+                        {% else %}
+                        <a class="nav-link {% if request.resolver_match.url_name == 'nearby_sellers_map' %}active{% endif %}" href="{% url 'nearby_sellers_map' %}">Map</a>
+                        {% endif %}
+                    </li>
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'membership' %}active{% endif %}" href="{% url 'membership' %}">
                             Membership
@@ -274,6 +291,7 @@
                         </a>
                     </li>
 
+                    <!-- Profile Dropdown -->
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="profileDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             {% if user.profile_photo %}
@@ -287,6 +305,7 @@
                             <li><a class="dropdown-item text-danger" href="{% url 'logout' %}">Logout</a></li>
                         </ul>
                     </li>
+
                     {% else %}
                     <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'login' %}active{% endif %}" href="{% url 'login' %}">Login</a></li>
                     <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'signup_choice' %}active{% endif %}" href="{% url 'signup_choice' %}">Sign Up</a></li>
@@ -296,6 +315,7 @@
         </div>
     </nav>
 
+<<<<<<< HEAD
     <main class="flex-grow-1 page-shell">
         <div class="container reveal-up">
             {% if messages %}
@@ -305,6 +325,12 @@
                 {% endfor %}
             </div>
             {% endif %}
+=======
+
+    <!-- Main Content -->
+    <main class="flex-grow-1">
+        <div class="container py-5">
+>>>>>>> origin/master
             {% block content %}{% endblock %}
         </div>
     </main>
@@ -345,6 +371,7 @@
         const statusEl = document.getElementById("notify-status");
         const testBtn = document.getElementById("notify-test");
 
+<<<<<<< HEAD
         const settings = {
             toast: localStorage.getItem("notify_toast") !== "off",
             system: localStorage.getItem("notify_system") === "on",
@@ -472,3 +499,6 @@
     {% endif %}
 </body>
 </html>
+=======
+</html>
+>>>>>>> origin/master

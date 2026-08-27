@@ -24,6 +24,16 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
 
+<style>
+.popup-content { text-align:center; }
+.popup-content img {
+    width:60px; height:60px; border-radius:50%; object-fit:cover;
+    margin-bottom:5px; border:2px solid #007bff; box-shadow:0 2px 5px rgba(0,0,0,0.3);
+}
+.popup-content b { display:block; font-size:14px; margin-bottom:3px; }
+.popup-content i { font-size:12px; color:#555; }
+</style>
+
 <script>
 const map = L.map('map').setView([20.5937, 78.9629], 13);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors' }).addTo(map);
@@ -55,8 +65,9 @@ function loadCustomers() {
         customerLayer.clearLayers();
         data.forEach(c => {
             if (distance(lastSellerPos.lat, lastSellerPos.lng, c.lat, c.lng) > radius) return;
+            const req = c.requests && c.requests.length ? `<br><i>📝 ${c.requests.join(", ")}</i>` : "";
             L.marker([c.lat, c.lng], {icon: customerIcon})
-              .bindPopup(`<strong>${c.name}</strong><br><a href=\"tel:${c.phone}\">${c.phone}</a>`)
+              .bindPopup(`<div class="popup-content"><b>${c.name}</b><a href="tel:${c.phone}">${c.phone}</a>${req}</div>`)
               .addTo(customerLayer);
         });
     });
@@ -72,7 +83,7 @@ if (navigator.geolocation) {
         if (deliveryCircle) map.removeLayer(deliveryCircle);
 
         sellerMarker = L.marker([lat, lng], {icon: sellerIcon}).addTo(map).bindPopup('You are here').openPopup();
-        deliveryCircle = L.circle([lat, lng], { radius: 1000, color: '#2563eb', fillOpacity: 0.1 }).addTo(map);
+        deliveryCircle = L.circle([lat, lng], { radius: radius, color: '#2563eb', fillOpacity: 0.1 }).addTo(map);
         map.setView([lat, lng], 14);
 
         fetch("{% url 'update_location' %}", {

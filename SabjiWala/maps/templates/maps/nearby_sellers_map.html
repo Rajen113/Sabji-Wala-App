@@ -10,7 +10,12 @@
                 <label for="radiusInput" class="form-label">Search Radius (meters)</label>
                 <input type="number" id="radiusInput" class="form-control" value="1000" min="100" max="5000">
             </div>
-            <button id="update-btn" class="btn btn-success w-100">Update My Location</button>
+            <div class="mb-3">
+                <label for="vegInput" class="form-label">Request Sabji</label>
+                <input type="text" id="vegInput" class="form-control" placeholder="e.g. Aalu, Tomato">
+            </div>
+            <button id="update-btn" class="btn btn-success w-100 mb-2">Update My Location</button>
+            <button id="request-sabji" class="btn btn-outline-success w-100">📩 Send Sabji Request</button>
             <p class="small text-muted mt-3 mb-0">Allow browser location access to see sellers around you.</p>
         </div>
     </div>
@@ -101,6 +106,16 @@ function updateLocation() {
 
 document.getElementById('update-btn').addEventListener('click', updateLocation);
 document.getElementById('radiusInput').addEventListener('change', () => { if (myMarker) updateLocation(); });
+document.getElementById('request-sabji').addEventListener('click', function(){
+    const veg = document.getElementById('vegInput').value || "Sabji Needed";
+    const formData = new FormData();
+    formData.append('vegetable', veg);
+    fetch("{% url 'request_sabji' %}", {
+        method: 'POST',
+        headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+        body: formData
+    }).then(res => res.json()).then(data => alert(data.message));
+});
 
 loadSellers();
 </script>
